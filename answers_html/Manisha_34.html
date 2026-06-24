@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — KNN — Regression</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>KNN — Regression</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">KNN — Regression — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 200" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <rect x="30" y="70" width="110" height="60" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="85" y="95" text-anchor="middle" font-size="12" fill="#1e40af">Training Set</text>
+  <text x="85" y="115" text-anchor="middle" font-size="10" fill="#64748b">(stored in memory)</text>
+  <text x="160" y="105" font-size="18" fill="#2563eb">+</text>
+  <rect x="180" y="70" width="100" height="60" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="230" y="105" text-anchor="middle" font-size="12" fill="#92400e">Query x</text>
+  <text x="300" y="105" font-size="18" fill="#2563eb">→</text>
+  <rect x="320" y="55" width="130" height="90" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="385" y="88" text-anchor="middle" font-size="12" fill="#1e40af">Find K nearest</text>
+  <text x="385" y="108" text-anchor="middle" font-size="11" fill="#64748b">d(x, xᵢ) Euclidean</text>
+  <text x="385" y="128" text-anchor="middle" font-size="10" fill="#64748b">scale features first!</text>
+  <text x="470" y="105" font-size="18" fill="#2563eb">→</text>
+  <rect x="490" y="55" width="150" height="90" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="565" y="88" text-anchor="middle" font-size="12" fill="#5b21b6">Average targets</text>
+  <text x="565" y="112" text-anchor="middle" font-size="11" fill="#64748b">ŷ = (1/K) Σ yᵢ</text>
+  <text x="660" y="105" font-size="18" fill="#2563eb">→</text>
+  <rect x="680" y="70" width="30" height="60" rx="6" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="695" y="105" text-anchor="middle" font-size="11" fill="#065f46">ŷ</text>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>ŷ = (1/K) Σ yᵢ &nbsp; (K nearest neighbors)</li><li>Distance: d(x,y) = √Σ(xⱼ − yⱼ)²</li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">KNN — Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">How does KNN perform regression?</div>
+  <div class="ans-body"><div class="ans-overview">KNN regression predicts a continuous target by averaging (or distance-weighting) the target values of the K nearest training neighbors.</div><p class="ans-p">K-Nearest Neighbors regression is a <strong>non-parametric, instance-based</strong> method: there is no explicit training phase that learns coefficients. Instead, the model stores the entire training set and, at prediction time, finds the K training points closest to the query in feature space, then outputs their target average as <code>ŷ</code>.</p><p class="ans-p">Because predictions are local — driven only by nearby training examples — KNN adapts to non-linear relationships that vary across regions of the feature space. The trade-off is that every prediction requires scanning neighbors, making inference slower than parametric models, and performance degrades in high dimensions unless features are carefully selected and scaled.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Non-parametric: no learned global coefficients</li><li>Lazy learning — defers computation until prediction time</li><li>Prediction = average or weighted average of neighbor targets</li><li>Captures local non-linear patterns with sufficient data density</li><li>Requires feature scaling and thoughtful K selection</li><li>Implemented via sklearn <code>KNeighborsRegressor</code></li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> KNN regression is a simple, flexible local estimator whose quality depends on scaling, K, and neighborhood density.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">What is the prediction rule for KNN regression?</div>
+  <div class="ans-body"><div class="ans-overview">The standard KNN regression prediction rule averages the target values of the K nearest neighbors; weighted variants scale by inverse distance.</div><div class="ans-formula">Uniform: ŷ = (1/K) Σ y_i &nbsp;|&nbsp; Weighted: ŷ = Σ w_i y_i / Σ w_i, w_i = 1/d(i)²</div><p class="ans-p">Given query point <code>x</code>, compute distance to every training point, select the K smallest, and predict <code>ŷ = (1/K) Σ y_i</code> where <code>y_i</code> are neighbor targets. With <code>weights='distance'</code> in sklearn, closer neighbors receive higher weight, typically <code>w_i ∝ 1/d(i)</code> or <code>1/d(i)²</code>, reducing the influence of far neighbors when K is large.</p><p class="ans-p">Uniform averaging treats all K neighbors equally, which smooths predictions but may blur sharp local trends. Weighted averaging preserves local structure better when K must be moderately large for variance reduction. Both variants bound predictions within the convex hull of neighbor targets — KNN cannot extrapolate beyond observed y values.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Uniform: <code>ŷ = mean(y_neighbors)</code> — simple, smooth</li><li>Weighted: closer neighbors dominate — <code>weights='distance'</code></li><li>Prediction always within range of neighbor target values</li><li>Odd K less critical in regression than classification</li><li>Median of neighbors as robust alternative to mean</li><li>Tie-breaking in distance handled by sklearn neighbor ordering</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">How does choice of K affect bias and variance?</div>
+  <div class="ans-body"><div class="ans-overview">Small K yields low bias and high variance (overfitting); large K yields high bias and low variance (underfitting) — optimal K balances both via cross-validation.</div><p class="ans-p">With <strong>K = 1</strong>, the prediction equals the single nearest neighbor's target — the model memorizes training noise and produces jagged, unstable predictions on new data. Training error may be near zero while test RMSE explodes. As K increases, predictions smooth toward the local neighborhood mean, reducing variance but potentially missing fine-grained local patterns.</p><p class="ans-p">At <strong>K = n</strong>, every neighbor contributes and the prediction approaches the global training mean — maximum bias, minimum variance. The sweet spot, often K ∈ {3, 5, 7, …, 20} for small datasets, is found by plotting validation RMSE vs. K using k-fold cross-validation and selecting the minimum or the simplest K within one standard error of the minimum.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>K = 1: memorizes training, high overfitting risk</li><li>Large K: smooth predictions, risk of underfitting local patterns</li><li>Bias-variance trade-off controlled entirely by K</li><li>Tune K with cross-validation on held-out RMSE or MAE</li><li>Plot error vs. K curve to visualize the trade-off</li><li>Weighted KNN can allow slightly larger K without excessive smoothing</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">Why is feature scaling critical for KNN?</div>
+  <div class="ans-body"><div class="ans-overview">Feature scaling is critical for KNN because unscaled dimensions dominate Euclidean distance and distort neighbor selection.</div><p class="ans-p">KNN relies entirely on distance calculations. If square footage ranges 500–5000 and number of rooms ranges 1–5, Euclidean distance is dominated by sqft differences — two properties with identical room counts but different sizes appear 'close' while similar-sized homes with different room counts appear 'far.' This mis-ranks neighbors and produces poor predictions.</p><p class="ans-p">Apply <strong>StandardScaler</strong> (z-score) or <strong>MinMaxScaler</strong> to all numeric features: fit the scaler on training data only, transform train and test consistently, and embed in a sklearn <code>Pipeline</code> to prevent leakage. The same scaler must be applied at inference for every new query point.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Unscaled features with large ranges dominate distance</li><li>StandardScaler (z-score) is the most common fix</li><li>Fit scaler on training split only — never on full dataset pre-split</li><li>Use Pipeline: StandardScaler → KNeighborsRegressor</li><li>Apply identical transform at training and inference</li><li>Document feature order — distance is order-sensitive</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">What distance metrics can be used (Euclidean, Manhattan, Minkowski)?</div>
+  <div class="ans-body"><div class="ans-overview">KNN supports multiple distance metrics — Euclidean (L2) is default; Manhattan (L1) and Minkowski generalize behavior for different data shapes.</div><div class="ans-formula">Euclidean: d = √Σ(xᵢ−yᵢ)² &nbsp;|&nbsp; Manhattan: d = Σ|xᵢ−yᵢ| &nbsp;|&nbsp; Minkowski: d = (Σ|xᵢ−yᵢ|ᵖ)^(1/p)</div><p class="ans-p"><strong>Euclidean</strong> distance <code>√Σ(x_i − y_i)²</code> is the default L2 metric, sensitive to large per-feature differences and correlated with spherical neighborhoods. <strong>Manhattan</strong> distance <code>Σ|x_i − y_i|</code> (L1) sums absolute differences, making it more robust to outlier magnitudes in individual features — useful for heavy-tailed financial or count data.</p><p class="ans-p"><strong>Minkowski</strong> with parameter <code>p</code> interpolates between L1 (p=1) and L2 (p=2). <strong>Mahalanobis</strong> distance accounts for feature covariance when the covariance structure is known and invertible. Choose the metric via cross-validation alongside K.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Euclidean (L2): default, spherical neighborhoods</li><li>Manhattan (L1): robust to outlier feature values</li><li>Minkowski: generalizes L1 and L2 via parameter p</li><li>Mahalanobis: accounts for feature correlation structure</li><li>Set via <code>metric='manhattan'</code> or <code>p=1</code> in KNeighborsRegressor</li><li>Tune metric and K jointly with cross-validation</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">How handle high-dimensional data with KNN (curse of dimensionality)?</div>
+  <div class="ans-body"><div class="ans-overview">The curse of dimensionality degrades KNN in high-D spaces because all points become roughly equidistant and neighborhoods lose meaning.</div><p class="ans-p">As feature dimensionality D grows, the volume of the space expands exponentially, and a fixed K neighborhood covers an ever-smaller fraction of the data. Distances between random points concentrate toward a common value, so the K nearest neighbors are barely closer than random points — neighbor targets become uninformative and prediction error rises.</p><p class="ans-p">Mitigations include aggressive feature selection (remove irrelevant columns), PCA or supervised dimensionality reduction to 10–50 components retaining most variance, and domain-specific metrics. For very high-dimensional sparse data (text TF-IDF), consider linear models or tree ensembles instead of brute-force KNN.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High D → distances lose discriminative power</li><li>Need exponentially more data as D increases</li><li>Feature selection and PCA reduce effective dimensionality</li><li>Sparse high-D text: cosine distance or linear models often better</li><li>Monitor validation RMSE as features are added — performance may drop</li><li>Rule of thumb: keep D modest relative to training sample size n</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">What is weighted KNN and when use it?</div>
+  <div class="ans-body"><div class="ans-overview">Weighted KNN assigns higher influence to closer neighbors — useful when uniform averaging over a large K oversmooths local structure.</div><p class="ans-p">With uniform weights, a neighbor 10× farther than the closest still contributes equally to <code>ŷ</code>. Weighted KNN sets <code>w_i = 1/d(i)</code> or <code>1/d(i)²</code>, so nearby points dominate. sklearn's <code>weights='distance'</code> implements this automatically; add a small epsilon to distances to avoid division by zero when a query exactly matches a training point.</p><p class="ans-p">Weighted KNN helps when you need a moderately large K for noise reduction but want to preserve sharp local gradients — common in geospatial rent or price prediction where nearby properties should matter most.</p><p class="ans-p">Compare uniform and weighted KNN on the same cross-validation folds before choosing. Weighted KNN often allows a larger K (better noise averaging) without sacrificing local fidelity, effectively getting the best of both bias and variance control.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Uniform weights: all K neighbors contribute equally</li><li>Distance weights: <code>weights='distance'</code> in sklearn</li><li>Closer neighbors dominate when K is large</li><li>Add epsilon to distance for numerical stability</li><li>Compare uniform vs. weighted via cross-validation RMSE</li><li>Gaussian kernel weighting is an advanced alternative</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">How evaluate KNN regression models?</div>
+  <div class="ans-body"><div class="ans-overview">Evaluate KNN regression with cross-validated RMSE, MAE, and R² — tune K, metric, and weights on validation data, not training error.</div><p class="ans-p">Training RMSE is misleading for KNN — especially at K=1 where training predictions can be perfect. Use k-fold cross-validation (k=5 or 10) to estimate RMSE and MAE on held-out folds. Compare against a linear regression baseline; if KNN does not beat the baseline on CV metrics, the added complexity may not be justified.</p><p class="ans-p">Plot the validation error curve across K values to identify the bias-variance elbow. Report R² on a final held-out test set only once after all hyperparameters are chosen. Nested cross-validation provides unbiased performance estimates when simultaneously tuning K and other settings.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Primary metrics: CV-RMSE, MAE, R² on held-out data</li><li>Never tune K on training error alone</li><li>Compare to linear regression baseline</li><li>Plot RMSE vs. K to visualize bias-variance trade-off</li><li>Leave-one-out CV possible but high variance for small n</li><li>Use nested CV for unbiased hyperparameter selection</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">Compare KNN regression to linear regression.</div>
+  <div class="ans-body"><div class="ans-overview">KNN regression captures local non-linear patterns; linear regression assumes a global linear trend — each wins in different data regimes.</div><p class="ans-p">Linear regression fits one coefficient vector across the entire dataset, enabling fast inference and extrapolation beyond training y range. KNN makes no global assumption — predictions adapt neighborhood by neighborhood, excelling when the relationship between features and target varies spatially (e.g., urban vs. suburban rent curves).</p><p class="ans-p">KNN has no training phase but <strong>slow prediction</strong> (O(n·d) brute force). Linear regression trains once and predicts instantly. For production systems needing sub-millisecond latency on large training sets, linear or tree models usually win. For small datasets with strong local structure, KNN is a strong baseline after proper scaling and K tuning.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN: local non-linear, no extrapolation, slow inference</li><li>Linear: global linear trend, fast inference, can extrapolate</li><li>KNN wins when relationship varies by region of feature space</li><li>Linear wins when global trend dominates and n is small</li><li>Compare CV-RMSE on the same train/test splits</li><li>Hybrid: cluster data, fit linear model per cluster</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">Can KNN extrapolate outside training target range?</div>
+  <div class="ans-body"><div class="ans-overview">KNN regression cannot extrapolate — predictions are bounded by the target values of training neighbors.</div><p class="ans-p">If a query point lies far from all training data, its K nearest neighbors are still distant, and their target average approximates the global training mean — not a trend beyond observed y values. Unlike linear regression, which extends a fitted line indefinitely, KNN has no mechanism to predict rents above the highest training rent unless a high-rent neighbor exists nearby.</p><p class="ans-p">This limitation matters for forecasting beyond historical ranges (new luxury markets, inflation-adjusted price prediction). Flag low-confidence predictions when mean neighbor distance exceeds a threshold, and consider linear or tree models when extrapolation is required.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Predictions bounded within convex hull of neighbor targets</li><li>Queries far from training data → prediction ≈ global mean</li><li>No trend extrapolation beyond observed y range</li><li>Same limitation applies to tree-based models</li><li>Flag high mean neighbor distance as low-confidence</li><li>Use linear models when extrapolation beyond training range is needed</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">What is the computational cost of KNN at prediction time?</div>
+  <div class="ans-body"><div class="ans-overview">KNN prediction cost is O(n·d) per query brute-force; spatial indices reduce average query time to O(log n) for moderate dimensions.</div><p class="ans-p">For each prediction, brute-force KNN computes distance to all n training points across d features — prohibitive when n reaches millions. sklearn builds <code>BallTree</code> or <code>KDTree</code> indices when <code>algorithm='auto'</code> and dimensionality is moderate (typically d < 20–30), reducing average query time to roughly O(log n).</p><p class="ans-p">For very large n or high d, approximate nearest-neighbor libraries (FAISS, Annoy, HNSW) trade small accuracy loss for 10–100× speedups. Build the index offline, batch predictions when possible, and reduce d via PCA before indexing.</p><p class="ans-p">When choosing between BallTree and brute force, sklearn's <code>algorithm='auto'</code> selects based on n, d, and metric. Profile on representative query batches — theoretical O(log n) averages can degrade with high d or adversarial query distributions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Brute force: <code>O(n·d)</code> per query</li><li>BallTree/KDTree: ~<code>O(log n)</code> average per query for moderate d</li><li>Index built once, reused for many predictions</li><li>Approximate NN (FAISS, Annoy) for millions of points</li><li>Rebuild index when training data updates significantly</li><li>Batch prediction amortizes index construction cost</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">How choose optimal K (cross-validation)?</div>
+  <div class="ans-body"><div class="ans-overview">Choose optimal K by grid search over candidate values with cross-validation, minimizing validation RMSE or MAE.</div><p class="ans-p">Define a search grid — e.g., K ∈ {1, 3, 5, 7, 9, 11, 15, 20} — and evaluate each with k-fold cross-validation. Select the K with lowest mean validation RMSE. The rough rule <code>K ≈ √n</code> is a starting point, not a substitute for CV. Odd K values are less important in regression than classification but can still help with tie-breaking in weighted schemes.</p><p class="ans-p">Jointly tune K with <code>weights</code> ('uniform' vs. 'distance'), <code>metric</code> ('euclidean' vs. 'manhattan'), and <code>p</code> for Minkowski using <code>GridSearchCV</code> inside a Pipeline with StandardScaler. Plot the validation curve to confirm a clear minimum rather than a flat region where multiple K values perform similarly.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Grid search K with k-fold CV minimizing RMSE</li><li>Typical search range: K = 3 to 20 for small-medium n</li><li>Joint tune K, weights, metric in GridSearchCV Pipeline</li><li>Plot validation error vs. K for visual confirmation</li><li>Choose simplest K within 1-SE of minimum if flat region</li><li>Re-evaluate K when training data size changes substantially</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">How does KNN handle missing features?</div>
+  <div class="ans-body"><div class="ans-overview">KNN requires complete feature vectors for distance — handle missing values by imputation before distance calculation.</div><p class="ans-p">Standard sklearn KNeighborsRegressor does not accept NaN inputs. Missing features must be imputed — median or mean imputation per column, or <code>KNNImputer</code> which fills missing values from similar complete rows. Fit imputation on training data only and apply the same imputed values at inference.</p><p class="ans-p">Custom partial-distance approaches (computing distance only on available features) require careful normalization — a point with 3 of 10 features observed may appear artificially close to others with the same 3 values. Prefer a complete imputation pipeline embedded before the regressor in a single sklearn Pipeline for reproducibility.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>sklearn KNN does not handle NaN — impute first</li><li>KNNImputer uses neighbor-based imputation for missing values</li><li>Fit imputer on training data only</li><li>Partial distance on available features is risky without normalization</li><li>Pipeline: Imputer → StandardScaler → KNeighborsRegressor</li><li>Document imputation strategy for production consistency</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">What is the effect of irrelevant features on KNN?</div>
+  <div class="ans-body"><div class="ans-overview">Irrelevant features inflate distance in uninformative dimensions, causing KNN to select wrong neighbors and degrade predictions.</div><p class="ans-p">Every feature contributes to distance equally (after scaling). An irrelevant column like <code>year_built</code> when it has no relationship to rent adds random noise to neighbor rankings — the K 'nearest' points may not be truly similar on predictive features, and their target average is uninformative.</p><p class="ans-p">Perform feature selection via domain knowledge, correlation analysis, or recursive feature elimination with a wrapper model. Ablation studies (drop one feature, measure CV RMSE change) reveal harmful columns. Fewer relevant features also mitigate the curse of dimensionality.</p><p class="ans-p">Document the final feature whitelist in the model card. In production, reject queries containing features outside the approved set to prevent silent degradation from schema drift or unauthorized feature injection.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Irrelevant features add noise to distance calculations</li><li>Wrong neighbors → poor target averages</li><li>Feature selection via domain knowledge or ablation studies</li><li>Remove low-importance features; check permutation importance</li><li>Curse of dimensionality worsens with irrelevant dimensions</li><li>Compare CV-RMSE with and without suspect features</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">When is KNN regression preferred or avoided?</div>
+  <div class="ans-body"><div class="ans-overview">Prefer KNN regression for small-to-medium datasets with local non-linear patterns; avoid it for high-D data, large n, extrapolation, or latency-critical inference.</div><p class="ans-p">KNN shines when training data is dense enough that neighborhoods are meaningful — geographic pricing, property valuation with local market effects, or small tabular datasets where relationships vary by region. It requires minimal modeling assumptions and serves as an excellent sanity-check baseline.</p><p class="ans-p">Avoid KNN when n exceeds ~100k without approximate NN infrastructure, when d is large relative to n, when predictions must extrapolate beyond training y range, or when inference latency must stay under tens of milliseconds. Tree ensembles (Random Forest, XGBoost) or linear models are usually better defaults for large tabular production systems.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Preferred: small-medium n, local patterns, non-linear relationships</li><li>Avoid: high D, millions of rows, extrapolation needs, strict latency SLAs</li><li>Good baseline for geospatial and locally varying phenomena</li><li>Ensemble KNN with linear models for robustness</li><li>Use approximate NN libraries if KNN is required at scale</li><li>Always scale features and tune K via cross-validation</li></ul></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">KNN — Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">CloudMetrics predicts rent using KNN with K=1; train RMSE excellent, test terrible. Explain.</div>
+  <div class="ans-body"><div class="ans-overview">AgriSense uses K=1 for rent prediction — excellent training RMSE but terrible test performance indicates classic overfitting.</div><p class="ans-p">When AgriSense sets K=1, each prediction equals the single nearest property's rent in training data. Training RMSE approaches zero because every training point predicts itself perfectly, but test RMSE explodes because the model chases noise and idiosyncratic training outliers rather than learning stable local patterns.</p><p class="ans-p">Increase K via cross-validation — try K ∈ {5, 7, 9, 11} — and compare validation RMSE curves. Add <strong>StandardScaler</strong> in a Pipeline, consider <code>weights='distance'</code>, and verify the train/test split is not leaking duplicate properties across folds.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>K=1 memorizes training → near-zero train RMSE, high test RMSE</li><li>Increase K using cross-validation on held-out RMSE</li><li>Try K = 5, 7, 9 with StandardScaler Pipeline</li><li>Consider weighted KNN for smoother local adaptation</li><li>Check for data leakage across train/test splits</li><li>Plot RMSE vs. K to find bias-variance sweet spot</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> K=1 overfits — tune K with cross-validation and always scale features.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">Features on different scales (sqft vs num_rooms). KNN fails until fixes how?</div>
+  <div class="ans-body"><div class="ans-overview">Square footage and room count on different scales break KNN distance until applies StandardScaler in a Pipeline.</div><p class="ans-p">Without scaling, sqft values in the hundreds or thousands dominate Euclidean distance while room counts (1–5) contribute almost nothing. Two properties with similar sqft but different room counts appear 'close,' and neighbor targets reflect size similarity rather than the full feature profile — producing systematically biased rent predictions.</p><p class="ans-p">the recommended approach is to build <code>Pipeline([('scaler', StandardScaler()), ('knn', KNeighborsRegressor())])</code>, fit on training data only, and transform test and production queries with the same fitted scaler. Verify feature column order matches between training and inference.</p><p class="ans-p">After adding scaling, re-run the K tuning grid — the optimal K often shifts because neighbor rankings change once features contribute equally. Compare CV-RMSE before and after scaling to quantify the improvement for stakeholders.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Unscaled sqft dominates distance over num_rooms</li><li>StandardScaler: fit on train, transform test and production</li><li>Never fit scaler on full dataset before train/test split</li><li>Pipeline prevents leakage and ensures consistent preprocessing</li><li>Verify feature order at inference matches training</li><li>Re-evaluate optimal K after scaling — it may change</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">In e-commerce, K=50 smooths predictions too much missing local patterns. Tune K approach?</div>
+  <div class="ans-body"><div class="ans-overview">K=50 oversmooths predictions in e-commerce, missing local price patterns — scan smaller K values and pick minimum CV-RMSE.</div><p class="ans-p">With K=50, each prediction averages fifty neighbors across a wide geographic or feature-space area, washing out neighborhood-specific rent spikes, school-district premiums, or seasonal local effects common in e-commerce. Validation RMSE may look acceptable globally while errors spike in high-variance submarkets.</p><p class="ans-p">Grid search K ∈ {5, 7, 9, 11, 15, 21} with cross-validation. If larger K is needed for noise reduction, switch to <code>weights='distance'</code> so closer neighbors dominate. Visualize predictions vs. actuals on a holdout map or scatter plot to confirm local fidelity.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>K=50 averages too broadly — misses local patterns</li><li>Scan K in {5, 7, 9, 11, 15} via cross-validation</li><li>Use weighted KNN if moderate K needed for noise smoothing</li><li>Visualize prediction errors by geographic or feature region</li><li>Compare CV-RMSE at candidate K values side by side</li><li>Document chosen K and validation evidence for stakeholders</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">New property far from all training points — KNN prediction equals average of all neighbors?</div>
+  <div class="ans-body"><div class="ans-overview">A query far from all training points gets a prediction near the global training mean — not a true local estimate.</div><p class="ans-p">When every neighbor is distant, their targets may span the full training range and their average converges toward the global mean regardless of the query's feature values. This is not extrapolation — it is a low-confidence average of irrelevant neighbors. The model provides no useful local signal.</p><p class="ans-p">Flag predictions where mean neighbor distance exceeds a calibrated threshold. Optionally fall back to an explicit global mean or a simpler linear model for out-of-distribution queries. Collect more training data in sparse regions to improve neighborhood density over time.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Far queries → distant neighbors → prediction ≈ global mean</li><li>Not extrapolation — bounded by neighbor target range</li><li>Flag high mean neighbor distance as low confidence</li><li>Fallback to global mean or linear model for sparse regions</li><li>Collect training data in underrepresented feature regions</li><li>Monitor out-of-distribution query rate in production</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">10M training rows; brute-force KNN prediction 2s per query. Speedup options?</div>
+  <div class="ans-body"><div class="ans-overview">10 million training rows with 2-second brute-force queries require approximate nearest-neighbor indexing and dimensionality reduction.</div><p class="ans-p">Brute-force KNN at n=10M requires 10 million distance computations per query — unacceptable for interactive or API use. Build an offline index with <strong>FAISS</strong> (IVF, HNSW) or <strong>Annoy</strong>, which reduce query time to milliseconds at the cost of occasionally missing the true nearest neighbor.</p><p class="ans-p">Reduce feature dimensionality via PCA (retain 90–95% variance) before indexing — KD-trees degrade in high D. Batch-build the index nightly, version it with data snapshots, and profile latency on production hardware before deployment.</p><p class="ans-p">Validate that approximate NN recall@K ≥ 99% on a holdout set before accepting the speed trade-off. Log query latency and recall metrics in production dashboards to catch index degradation early.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Brute force at 10M rows: seconds per query — unusable</li><li>FAISS or Annoy approximate NN: milliseconds per query</li><li>PCA to 20–50 components before indexing</li><li>KD-tree ineffective in high-dimensional spaces</li><li>Build index offline; batch nightly refresh</li><li>Trade ~1–2% accuracy for 100× speedup — validate on holdout</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">Weighted KNN by inverse distance vs uniform average — when difference matters?</div>
+  <div class="ans-body"><div class="ans-overview">Weighted inverse-distance KNN helps when K is large — nearby neighbors should dominate the prediction average.</div><p class="ans-p">Uniform averaging with K=15 treats a neighbor at distance 0.1 the same as one at distance 10. Weighted KNN sets weight proportional to <code>1/d²</code>, so the closest few neighbors contribute most of <code>ŷ</code>. This preserves local structure while still averaging over enough points to reduce target noise.</p><p class="ans-p">Enable <code>weights='distance'</code> in sklearn and compare CV-RMSE against uniform weights at the same K. Add a small epsilon (e.g., 1e-8) to distances if exact training-query matches cause division issues.</p><p class="ans-p">Weighted KNN is most beneficial when K ≥ 7 and local structure varies sharply — the closest 2–3 neighbors carry the true signal while distant neighbors in the set would otherwise dilute the prediction.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Uniform average dilutes signal when K is large</li><li>weights='distance' gives closer neighbors higher influence</li><li>Compare CV-RMSE: uniform vs. weighted at same K</li><li>Add epsilon to distance for numerical stability</li><li>Weighted KNN allows larger K without excessive smoothing</li><li>Especially helpful in geospatial and locally varying targets</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">Categorical neighborhood encoded as integers 1–5; distance misleading. Better encoding?</div>
+  <div class="ans-body"><div class="ans-overview">Encoding neighborhood quality as integers 1–5 makes Euclidean distance misleading — use one-hot encoding or target encoding instead.</div><p class="ans-p">Treating a 5-point neighborhood rating as an ordinal integer implies that distance from 5 to 1 (|5−1|=4) is four times farther than 5 to 4 (|5−4|=1). If the scale is nominal or non-linear, these arithmetic distances are meaningless and mis-rank neighbors.</p><p class="ans-p">One-hot encode the five categories into binary columns and scale numerics separately, or use target encoding (mean target per category, fit with cross-validation to prevent leakage). For mixed data, Gower distance with a custom metric in BallTree is an advanced alternative.</p><p class="ans-p">Re-tune K after changing the encoding scheme because neighbor rankings shift. Validate on a handful of manually inspected property pairs that the new encoding ranks genuinely similar properties as neighbors.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Integer encoding 1–5 implies false ordinal distance</li><li>One-hot encode nominal neighborhood categories</li><li>Target encoding with CV prevents leakage</li><li>Gower distance handles mixed categorical + numeric</li><li>Never treat arbitrary label codes as continuous features</li><li>Re-tune K after changing encoding scheme</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">Target has noise; odd vs even K choice for regression?</div>
+  <div class="ans-body"><div class="ans-overview">Noisy regression targets favor odd K and moderate neighborhood sizes to average out noise rather than chase individual outliers.</div><p class="ans-p">With K=1, a single noisy training label directly becomes the prediction. Odd K (5, 7, 9) in regression is less about tie-breaking than ensuring the average is not dominated by one extreme neighbor when combined with weighted schemes. Larger K smooths noise at the cost of local fidelity.</p><p class="ans-p">Consider predicting the <strong>median</strong> of neighbor targets instead of the mean for heavy-tailed noise. Robust distance metrics (Manhattan) also reduce sensitivity to outlier feature values.</p><p class="ans-p">Compare mean vs. median neighbor aggregation on validation MAE — median helps when target noise is heavy-tailed but may oversmooth in regions with genuinely high variance.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>K=1 chases label noise — use K ≥ 5 for smoothing</li><li>Odd K helps in weighted schemes with asymmetric neighbors</li><li>Median of neighbor targets robust to outlier y values</li><li>Larger K averages noise but may oversmooth</li><li>Manhattan metric robust to outlier feature values</li><li>Tune K via CV-RMSE on noisy validation folds</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Compare KNN vs linear model when relationship is highly non-linear locally.</div>
+  <div class="ans-body"><div class="ans-overview">When the feature-target relationship is highly non-linear locally, KNN adapts per region while linear regression assumes one global trend.</div><p class="ans-p">Linear regression fits a single line (or hyperplane) across all data — if urban rents rise steeply with sqft but suburban rents plateau, linear model compromise hurts both regions. KNN selects different neighbors in each region, adapting predictions to local curvature without explicit segmentation.</p><p class="ans-p">Compare CV-RMSE for both models on the same splits. Visualize residuals by region (map, scatter). If KNN wins clearly, deploy it with scaling and tuned K; if margins are small, prefer linear for interpretability and speed. Hybrid approaches cluster geographically then fit linear models per cluster.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN: local adaptation to varying non-linear relationships</li><li>Linear: single global trend — poor when slopes differ by region</li><li>Compare CV-RMSE on identical train/test splits</li><li>Visualize residuals spatially to confirm local patterns</li><li>Hybrid: cluster → linear model per cluster</li><li>KNN wins when local structure varies; linear when trend is global</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">Feature &#x27;year_built&#x27; irrelevant but included; KNN performance drops. Why?</div>
+  <div class="ans-body"><div class="ans-overview">Including irrelevant year_built drops KNN performance because it adds noise to distance and selects wrong neighbors.</div><p class="ans-p">If year_built has no predictive relationship with rent after controlling for other features, it injects random variation into distance rankings. Two structurally similar properties built in different years appear dissimilar, and their rent values do not form a coherent local average.</p><p class="ans-p">Remove year_built and measure CV-RMSE change (ablation). Use permutation importance or correlation analysis to identify other low-value features. Domain experts should review the feature set — KNN performance depends more on feature quality than many parametric models because every feature directly affects neighbor selection.</p><p class="ans-p">After removing irrelevant features, re-tune K and verify that neighbor lists on sample queries look sensible to domain experts. A model with fewer features is also faster at inference.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Irrelevant year_built adds noise to distance ranking</li><li>Wrong neighbors → biased target average</li><li>Ablation: drop feature, compare CV-RMSE</li><li>Permutation importance identifies harmful features</li><li>Domain-driven feature whitelist for production</li><li>Fewer relevant features also reduces curse of dimensionality</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">Leave-one-out CV picks K=3 but holdout prefers K=15. Small sample issue?</div>
+  <div class="ans-body"><div class="ans-overview">Leave-one-out CV picks K=3 but holdout validation prefers K=15 — small sample size makes LOO-CV high variance for KNN.</div><p class="ans-p">Leave-one-out cross-validation (LOO) with n=50–100 training points produces very similar train and validation sets each fold, giving unstable K estimates for KNN — small changes in which point is held out dramatically shift neighbor sets. LOO may favor K=3 while a proper holdout with n=500 favors K=15.</p><p class="ans-p">Prefer k-fold CV with k=5–10 over LOO for KNN hyperparameter selection. Use a dedicated holdout test set for final evaluation. More training data stabilizes K selection — revisit K when the dataset grows.</p><p class="ans-p">Report the full CV-RMSE distribution across folds, not just the mean, when presenting K selection results to stakeholders. High fold-to-fold variance at K=3 confirms the LOO recommendation was unstable.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>LOO-CV high variance for KNN on small samples</li><li>LOO K=3 vs. holdout K=15 reflects sample instability</li><li>Use k-fold CV (k=5–10) instead of LOO</li><li>Dedicated holdout for final unbiased evaluation</li><li>More data stabilizes optimal K over time</li><li>Plot CV-RMSE distribution across folds, not just mean</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">CloudMetrics needs prediction interval; KNN provides only point estimate. Bootstrap idea?</div>
+  <div class="ans-body"><div class="ans-overview">AgriSense needs prediction intervals but KNN gives only point estimates — bootstrap resampling of training data provides uncertainty bands.</div><p class="ans-p">Standard KNN outputs a single <code>ŷ</code> with no native uncertainty quantification. Bootstrap approach: resample training data B times (e.g., B=200), fit KNN on each resample, predict the query point, and take the 5th and 95th percentiles of the B predictions as an approximate 90% prediction interval.</p><p class="ans-p">Conformal prediction is a more principled alternative with finite-sample coverage guarantees. Communicate intervals to stakeholders as 'based on similar properties, rent likely falls between X and Y' rather than implying Gaussian error assumptions.</p><p class="ans-p">Bootstrap intervals widen in sparse regions where neighbor targets vary widely — use this as a natural uncertainty signal. Flag predictions with wide intervals for manual review before automated pricing decisions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN native output: point estimate only</li><li>Bootstrap: resample training, rebuild KNN, collect prediction distribution</li><li>Report 5th–95th percentile as approximate prediction interval</li><li>Conformal prediction alternative with coverage guarantees</li><li>B=200–500 resamples typical for stable intervals</li><li>Communicate uncertainty bands to business users clearly</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">Training data updated daily; full re-index for KNN costly. Approximate NN libraries?</div>
+  <div class="ans-body"><div class="ans-overview">Daily training data updates make full KNN re-indexing costly — use nightly batch rebuilds with approximate NN libraries.</div><p class="ans-p">Exact KNN stores all training points and rebuilds spatial indices when data changes. Daily full re-index on large datasets is expensive. Production pattern: append new records to a staging table, rebuild FAISS/Annoy index in a nightly batch job, version the index artifact, and hot-swap at deployment.</p><p class="ans-p">Some approximate libraries support incremental insertion (HNSW) for moderate update volumes. Monitor index freshness SLA and fall back to previous index version if rebuild fails. Cache the index in memory or SSD for low-latency serving.</p><p class="ans-p">Track index version in prediction logs so debugging can trace whether a bad prediction came from stale training data or an outdated index artifact.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Daily updates: avoid per-record index rebuild</li><li>Nightly batch FAISS/Annoy index rebuild</li><li>Version index artifacts with data snapshot timestamps</li><li>HNSW supports incremental insert for moderate update rates</li><li>Hot-swap index in serving layer after successful rebuild</li><li>Monitor index age and rebuild failure alerts</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">Outliers in target skew neighbor average. Robust KNN variant?</div>
+  <div class="ans-body"><div class="ans-overview">Outliers in the target variable skew the neighbor mean — use median-of-neighbors or trimmed mean for robust KNN regression.</div><p class="ans-p">If one neighbor has a misrecorded rent 10× the true value, the mean of K neighbor targets shifts dramatically. Robust variants predict the <strong>median</strong> of neighbor targets (resistant to single extreme values) or trim the highest and lowest neighbor targets before averaging.</p><p class="ans-p">Also remove outlier training rows via IQR or isolation forest before fitting. Weighted KNN with Huber-like down-weighting of extreme neighbor targets is another option. Compare robust vs. standard KNN on validation RMSE and MAE.</p><p class="ans-p">Inspect neighbor target distributions for queries where standard KNN and robust KNN disagree most — these are often the highest-value cases to review manually.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Outlier neighbor targets skew mean prediction</li><li>Median of neighbors: robust to single extreme y values</li><li>Trimmed mean: drop top/bottom neighbor targets before averaging</li><li>Pre-filter outlier training rows with IQR or isolation forest</li><li>Compare standard vs. robust KNN on validation MAE</li><li>Document outlier handling in production pipeline</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">Geospatial prediction: Euclidean distance on lat/long wrong. Metric fix for e-commerce?</div>
+  <div class="ans-body"><div class="ans-overview">Euclidean distance on raw latitude/longitude is wrong for e-commerce geospatial prediction — use haversine or local projection.</div><div class="ans-formula">Haversine: d = 2R · arcsin(√(sin²(Δφ/2) + cos(φ₁)cos(φ₂)sin²(Δλ/2)))</div><p class="ans-p">Latitude and longitude are angular coordinates on a sphere — one degree of latitude (~111 km) differs from one degree of longitude (which shrinks toward the poles). Euclidean distance on raw lat/long treats the Earth as flat and distorts neighbor selection, especially for wide geographic areas in e-commerce.</p><p class="ans-p">Use <strong>haversine distance</strong> via a custom metric in sklearn's BallTree (convert degrees to radians first). For city-scale regions, project coordinates to a local UTM zone and apply Euclidean distance on projected meters. Re-tune K after switching metrics.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Raw lat/long Euclidean distance treats Earth as flat — incorrect</li><li>Haversine: great-circle distance on a sphere</li><li>Custom metric in BallTree: <code>metric='haversine'</code> on radians</li><li>Local UTM projection + Euclidean for city-scale areas</li><li>Re-tune K and validate RMSE after metric change</li><li>Never mix coordinate systems without conversion</li></ul></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — Decision Tree — Classification</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>Decision Tree — Classification</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">Decision Tree — Classification — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 220" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <rect x="310" y="10" width="100" height="40" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="360" y="35" text-anchor="middle" font-size="12" fill="#1e40af">Root Split</text>
+  <line x1="360" y1="50" x2="240" y2="90" stroke="#64748b" stroke-width="2"/>
+  <line x1="360" y1="50" x2="480" y2="90" stroke="#64748b" stroke-width="2"/>
+  <rect x="190" y="90" width="100" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="240" y="115" text-anchor="middle" font-size="11" fill="#1e40af">Split Node</text>
+  <rect x="430" y="90" width="100" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="480" y="115" text-anchor="middle" font-size="11" fill="#1e40af">Split Node</text>
+  <line x1="240" y1="130" x2="180" y2="170" stroke="#64748b" stroke-width="2"/>
+  <line x1="240" y1="130" x2="300" y2="170" stroke="#64748b" stroke-width="2"/>
+  <line x1="480" y1="130" x2="420" y2="170" stroke="#64748b" stroke-width="2"/>
+  <line x1="480" y1="130" x2="540" y2="170" stroke="#64748b" stroke-width="2"/>
+  <rect x="140" y="170" width="80" height="40" rx="8" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="180" y="188" text-anchor="middle" font-size="10" fill="#065f46">Leaf: Class A</text>
+  <rect x="260" y="170" width="80" height="40" rx="8" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="300" y="188" text-anchor="middle" font-size="10" fill="#065f46">Leaf: Class B</text>
+  <rect x="380" y="170" width="80" height="40" rx="8" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="420" y="188" text-anchor="middle" font-size="10" fill="#065f46">Leaf: Class A</text>
+  <rect x="500" y="170" width="80" height="40" rx="8" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="540" y="188" text-anchor="middle" font-size="10" fill="#065f46">Leaf: Class B</text>
+  <text x="620" y="100" font-size="11" fill="#475569">Gini / Entropy</text>
+  <text x="620" y="118" font-size="11" fill="#475569">→ best split</text>
+  <text x="620" y="136" font-size="11" fill="#475569">→ majority vote</text>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>Gini = 1 − Σ pₖ²</li><li>Entropy = −Σ pₖ log₂(pₖ)</li><li>Information Gain = Entropy(parent) − Σ(n/n)Entropy(child)</li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Decision Tree — Classification</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">How does a decision tree perform classification?</div>
+  <div class="ans-body"><div class="ans-overview">Classification trees recursively partition feature space into regions where each leaf predicts a class label.</div><p class="ans-p">A decision tree for classification starts at the root with the entire training set and asks a sequence of yes/no questions about feature values. At each internal node, the algorithm selects one feature and a threshold (or category split) that best separates the classes. Samples satisfying the condition go left or right, and the process repeats until a stopping rule is met.</p><p class="ans-p">Each leaf node stores a predicted class, usually the majority class among training samples that reach that leaf. Because the model builds rules directly from data rather than assuming a fixed functional form, it is <strong>non-parametric</strong> and can learn complex, non-linear decision boundaries without manual feature engineering.</p><p class="ans-p">The tree structure is essentially a nested set of IF-THEN rules. A prediction for a new sample is made by walking from root to leaf along the path defined by its feature values, then returning the leaf label.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Internal nodes hold a feature test; leaves hold a class prediction (majority vote).</li><li>Splits are chosen greedily at each node to improve class purity in child nodes.</li><li>Non-parametric: complexity grows with data; no fixed number of coefficients.</li><li>Predictions follow a single root-to-leaf path — fast at inference time.</li><li>Axis-aligned splits create rectangular regions in feature space.</li></ul><div class="ans-example"><strong>Example:</strong> If a node contains 80 spam and 20 ham emails, a good split on word_count might create a left child with 75 spam / 5 ham and a right child with 5 spam / 15 ham — much purer than the parent.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Think of a classification tree as a flowchart of questions that ends in a class label for every region of feature space it defines.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">What splitting criteria are used for classification trees (Gini, entropy)?</div>
+  <div class="ans-body"><div class="ans-overview">Classification trees choose splits using impurity measures — most commonly Gini impurity or entropy (information gain).</div><div class="ans-formula">Gini = 1 − Σ p_k² | Information Gain = Entropy(parent) − Σ (n_child/n) · Entropy(child)</div><p class="ans-p">At every candidate split, the algorithm measures how mixed the classes are in the parent node and in each resulting child. The split that produces the largest reduction in impurity (or equivalently, the largest information gain) is selected. This greedy, local optimization repeats at every node.</p><p class="ans-p"><strong>Gini impurity</strong> measures the probability that a randomly chosen sample from a node would be misclassified if labeled according to the class distribution in that node. It is computationally efficient and is the default in scikit-learn's CART implementation.</p><p class="ans-p"><strong>Entropy</strong> (used in ID3/C4.5) measures disorder in an information-theoretic sense. Information gain equals the entropy of the parent minus the weighted entropy of children. Both criteria generally agree on good splits, though entropy can be slightly more sensitive to rare classes because of the logarithm term.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Gini: <code>Gini = 1 − Σ p_k²</code> where p_k is the proportion of class k in the node.</li><li>Entropy: <code>H = −Σ p_k log₂(p_k)</code>; information gain = H(parent) − weighted H(children).</li><li>Gini is faster to compute; entropy has stronger theoretical ties to information theory.</li><li>Both prefer splits that create child nodes dominated by a single class.</li><li>In practice, model performance rarely differs dramatically between the two.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Gini and entropy are two ways to score the same goal: find splits that make child nodes as class-pure as possible.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">Explain Gini impurity and how a split reduces it.</div>
+  <div class="ans-body"><div class="ans-overview">Gini impurity quantifies class mixing in a node and reaches zero when the node is perfectly pure.</div><p class="ans-p">For a node containing samples from K classes, Gini impurity is computed as <code>1 − Σ p_k²</code>, where p_k is the fraction of samples belonging to class k. When all samples belong to one class, one p_k equals 1 and Gini equals 0 — a perfectly pure node.</p><p class="ans-p">For a binary classification problem with equal class proportions (50/50), Gini reaches its maximum of 0.5, indicating maximum uncertainty. The algorithm evaluates every possible split on every feature (for numeric features, typically at values between adjacent sorted observations) and selects the split with the largest weighted decrease in Gini across child nodes.</p><p class="ans-p">Weighted Gini decrease accounts for the number of samples in each child: larger children contribute more to the overall score. This prevents the tree from favoring splits that create one tiny pure leaf and one large impure leaf unless the overall impurity reduction justifies it.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Pure node (one class only): Gini = 0.</li><li>Maximum Gini for binary balanced classes: 0.5.</li><li>Choose the split with the largest weighted Gini decrease.</li><li>Gini is the default impurity measure in sklearn DecisionTreeClassifier.</li><li>Lower Gini in leaves means more confident class predictions.</li></ul><div class="ans-example"><strong>Example:</strong> A node with 70% class A and 30% class B has Gini = 1 − (0.49 + 0.09) = 0.42. After a split, if one child is 95% A and the other is 90% B, the weighted child Gini is much lower — a successful split.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Gini = 0 means perfect purity; the tree always seeks splits that drive child-node Gini toward zero.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">What is information gain and how relates to entropy?</div>
+  <div class="ans-body"><div class="ans-overview">Information gain measures how much a split reduces uncertainty about the class label.</div><div class="ans-formula">Information Gain = H(S) − Σ (|S_v|/|S|) · H(S_v)</div><p class="ans-p">Entropy treats class distribution as a source of uncertainty measured in bits. A node where all samples share one class has entropy 0. A balanced binary node has entropy 1 bit. Information gain is the difference between the parent's entropy and the weighted average entropy of the children after a candidate split.</p><p class="ans-p">A split with high information gain means the feature question significantly reduces uncertainty about the label. ID3 selects the feature with maximum information gain at each step. C4.5 improves on ID3 with gain ratio, which normalizes gain by split information to penalize features with many distinct values that could artificially inflate gain through over-fragmentation.</p><p class="ans-p">Because entropy uses logarithms, it penalizes impure nodes with many small class proportions more sharply than Gini in some cases. For imbalanced datasets with rare classes, entropy-based splitting sometimes gives those classes more influence in split selection.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Information gain = Entropy(parent) − weighted Entropy(children).</li><li>Higher gain means the split is more informative about the class label.</li><li>Gain ratio (C4.5) reduces bias toward high-cardinality features.</li><li>Logarithmic scale makes entropy sensitive to rare class proportions.</li><li>Both gain and Gini reduction usually select similar best splits.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Information gain rewards splits that leave child nodes much more certain about class membership than the parent.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">What causes overfitting in decision trees?</div>
+  <div class="ans-body"><div class="ans-overview">Decision trees overfit when they grow deep enough to memorize noise rather than learn generalizable patterns.</div><p class="ans-p">An unrestricted tree can continue splitting until every leaf contains a single training sample (or all samples in a leaf share the same class). On training data, this often yields 100% accuracy. However, each leaf then encodes a specific training point or noise pattern that may not repeat in new data, leading to poor test performance.</p><p class="ans-p">Overfitting in trees is visible as a large gap between training and validation metrics. You may see leaves with one sample, very deep paths, or rules that reference features in ways that make domain sense only for a handful of training rows.</p><p class="ans-p">Controlling tree complexity through hyperparameters (max_depth, min_samples_leaf, etc.), pruning, or switching to ensemble methods like Random Forest are standard remedies. The goal is to find a tree complex enough to capture real signal but not so complex that it models random variation.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>100% training accuracy with weak test performance is a classic overfitting signal.</li><li>Singleton leaves (one sample) almost always indicate memorization.</li><li>Deep trees create many small regions tailored to training noise.</li><li>Compare train vs validation accuracy, F1, or log-loss to diagnose overfitting.</li><li>Regularization via depth limits and leaf size constraints is essential in practice.</li></ul><div class="ans-example"><strong>Example:</strong> A fraud tree with unlimited depth might create a rule 'if transaction_id = 847291 then fraud' — perfect on training data but useless for new transactions.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> A tree that perfectly fits training data is not necessarily a good model; depth and leaf size must be controlled.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">How do max_depth, min_samples_split, and min_samples_leaf control complexity?</div>
+  <div class="ans-body"><div class="ans-overview">Hyperparameters such as max_depth and min_samples_leaf control tree complexity and are the primary defense against overfitting.</div><p class="ans-p">Unlike linear models where regularization penalizes coefficients, tree regularization limits how the tree can grow. <strong>max_depth</strong> caps the longest root-to-leaf path. <strong>min_samples_split</strong> requires a minimum number of samples before a node is allowed to split. <strong>min_samples_leaf</strong> ensures each leaf contains at least a specified number of samples, preventing singleton leaves that overfit noise.</p><p class="ans-p"><strong>max_leaf_nodes</strong> directly limits the total number of terminal nodes, offering another way to constrain model capacity. Increasing any of these constraints produces a simpler tree with smoother decision boundaries and lower variance, at the risk of underfitting if set too aggressively.</p><p class="ans-p">These hyperparameters should be tuned using cross-validation on a metric aligned with the business goal (F1, AUC, etc.), not training accuracy. A validation curve plotting metric vs max_depth often shows a sweet spot where performance peaks before overfitting dominates.</p><h4 class="ans-h4">Step-by-Step Explanation</h4><ol class="ans-ol"><li>Start with a shallow tree (max_depth=3–5) as a baseline.</li><li>Increase depth gradually and monitor validation metric.</li><li>Add min_samples_leaf (e.g., 5–50) if leaves become too small.</li><li>Use cross-validation to select the combination that maximizes validation performance.</li></ol><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><code>max_depth</code>: limits tree height; most intuitive regularization knob.</li><li><code>min_samples_split</code>: minimum samples required to attempt a split (default 2 in sklearn).</li><li><code>min_samples_leaf</code>: minimum samples per leaf; strongly stabilizes predictions.</li><li><code>max_leaf_nodes</code>: caps total leaves; useful when interpretability requires a small tree.</li><li>Larger values for all constraints → simpler tree, less overfitting, possibly more bias.</li><li>Tune jointly with grid search or randomized search plus cross-validation.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Tree hyperparameters trade bias for variance — tighter constraints reduce overfitting but may miss real patterns.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">What is pruning and why is it used?</div>
+  <div class="ans-body"><div class="ans-overview">Pruning removes branches that do not improve generalization, either during growth (pre-pruning) or after (post-pruning).</div><p class="ans-p">Pre-pruning stops tree growth early using hyperparameters like max_depth and min_samples_leaf. It is simple, fast, and the approach most practitioners use with scikit-learn. The tree never grows branches that would immediately violate the constraints.</p><p class="ans-p">Post-pruning (cost-complexity pruning in CART) first grows a full tree, then systematically removes subtrees that provide insufficient improvement on a validation set. The cost-complexity measure balances tree accuracy against the number of leaves: <code>R_α(T) = R(T) + α|T|</code>, where R(T) is misclassification rate and |T| is leaf count. Larger α favors smaller trees.</p><p class="ans-p">Cross-validation selects the optimal α or pruning level. Post-pruning can find subtrees that pre-pruning misses because it evaluates whole branches rather than stopping individual splits early. sklearn's <code>ccp_alpha</code> parameter implements cost-complexity pruning.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Pre-pruning: stop early via max_depth, min_samples_split, min_samples_leaf.</li><li>Post-pruning: grow full tree, then remove weak branches using validation performance.</li><li>Cost-complexity pruning minimizes misclassification plus a penalty per leaf.</li><li>Validation set or cross-validation guides the pruning level.</li><li>ccp_alpha in sklearn controls post-pruning strength.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Pruning asks whether each branch earns its complexity — if not, cut it to improve generalization.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">How does a decision tree handle categorical features?</div>
+  <div class="ans-body"><div class="ans-overview">Categorical features require encoding or specialized split strategies because standard CART uses binary splits.</div><p class="ans-p">CART (used by scikit-learn) handles categorical variables by finding the best binary partition of category subsets — effectively asking 'Is category in {A, C, E}?' vs 'Is category in {B, D}?'. This works with integer-encoded categories but does not treat nominal categories as truly unordered unless you one-hot encode them.</p><p class="ans-p">One-hot encoding creates one binary feature per category level. Trees can split on each, but high cardinality features (e.g., 500 job titles) produce many columns and encourage deep trees that overfit rare categories.</p><p class="ans-p">Algorithms like LightGBM and CatBoost support native categorical splitting without one-hot expansion, often improving both performance and efficiency. For sklearn, consider target encoding, frequency encoding, or grouping rare categories into an 'Other' bucket for high-cardinality fields.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>sklearn expects numeric input — label encoding or one-hot encoding required.</li><li>CART finds optimal binary subset splits on encoded categories.</li><li>One-hot encoding can increase tree depth and training time for high-cardinality features.</li><li>ID3/C4.5 use multi-way splits (one branch per category) — different tree shape.</li><li>Native categorical handling in LightGBM/CatBoost avoids one-hot explosion.</li></ul><div class="ans-example"><strong>Example:</strong> Color = {Red, Blue, Green} one-hot encoded gives three binary features; the tree might split is_Red <= 0.5 first, separating Red from Blue/Green.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> How you encode categories affects tree structure — high cardinality needs careful encoding to avoid overfitting.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">How does a decision tree handle missing values (algorithm-dependent)?</div>
+  <div class="ans-body"><div class="ans-overview">Standard scikit-learn decision trees do not handle missing values natively — imputation or alternative algorithms are required.</div><p class="ans-p">During training, CART in sklearn requires complete feature values. Missing entries must be handled before fitting: mean/median/mode imputation, model-based imputation (MICE), or deletion of rows with missing targets. The chosen strategy must be applied identically at inference time.</p><p class="ans-p">Classic CART supports <strong>surrogate splits</strong>: when the primary split feature is missing, an alternate feature with a similar partition of samples is used. This is available in some implementations (e.g., rpart in R) but not in sklearn's DecisionTreeClassifier.</p><p class="ans-p">Modern gradient boosting libraries (XGBoost, LightGBM) learn optimal default directions for missing values during training. Always document your imputation pipeline for production reproducibility, and consider adding a missingness indicator feature so the tree can learn whether 'missing' itself is predictive.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>sklearn DecisionTreeClassifier cannot fit on NaN values — impute first.</li><li>Surrogate splits (CART) route missing samples using correlated features.</li><li>XGBoost/LightGBM learn default paths for missing values automatically.</li><li>Add binary 'was_missing' indicator columns when missingness may be informative.</li><li>Apply the same imputation at training and inference to avoid data leakage.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Plan missing-value handling before fitting; sklearn trees require complete data, while some boosting libraries do not.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">What are advantages and disadvantages of decision trees?</div>
+  <div class="ans-body"><div class="ans-overview">Decision trees offer interpretability and flexible boundaries but suffer from high variance and axis-aligned limitations.</div><p class="ans-p">Key advantages: no feature scaling required, automatic interaction detection through sequential splits, ability to model non-linear relationships, and transparent IF-THEN rule structure that stakeholders can audit. Trees handle mixed feature types (after encoding) naturally.</p><p class="ans-p">Key disadvantages: <strong>high variance</strong> — small data changes can produce a completely different tree; tendency to overfit without regularization; predictions are piecewise constant within leaves; decision boundaries are axis-aligned (horizontal/vertical cuts), requiring many splits to approximate diagonal boundaries.</p><p class="ans-p">A single tree often underperforms Random Forest or gradient boosting on structured tabular data, but remains valuable when interpretability is mandatory (regulatory, medical, credit explanations) or as a baseline model.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Advantages: interpretable, no scaling needed, captures non-linearity and interactions.</li><li>Disadvantages: unstable (high variance), prone to overfitting, axis-aligned boundaries only.</li><li>Single tree predictions are step functions over feature regions.</li><li>Ensemble methods (RF, GBM) usually achieve higher accuracy than one tree.</li><li>Use a single tree when explainability outweighs peak performance.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Trees trade stability and peak accuracy for transparency — know when that trade-off fits your project.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">Why are decision trees considered interpretable?</div>
+  <div class="ans-body"><div class="ans-overview">Classification trees are interpretable because every prediction traces an explicit path of human-readable rules.</div><p class="ans-p">From root to leaf, each node adds one condition (e.g., age <= 30, income > 50K). The full path forms an IF-THEN rule: 'IF age <= 30 AND income > 50K THEN predict Class A.' Multiple paths produce a complete rule set covering feature space.</p><p class="ans-p">Visualization tools like sklearn's <code>plot_tree</code> and <code>export_text</code> display the tree structure. Feature importance scores rank variables by total impurity decrease across all splits — useful for global interpretation but less reliable than permutation importance when features are correlated.</p><p class="ans-p">This transparency makes trees attractive in regulated industries where model decisions must be explained to customers or auditors. However, very deep trees become hard to interpret despite technically being rule-based.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Each prediction = one root-to-leaf path of feature threshold tests.</li><li>plot_tree and export_text generate visual and text rule representations.</li><li>Feature importance from impurity decrease shows global variable influence.</li><li>Shallow trees (depth 3–5) are easiest for stakeholder communication.</li><li>Deep trees may be accurate but defeat the purpose of interpretability.</li></ul><div class="ans-example"><strong>Example:</strong> A credit tree might read: IF debt_ratio > 0.4 → Deny; ELSE IF income > 60K AND years_employed > 2 → Approve.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> The tree's value as an explainable model depends on keeping it shallow enough that paths remain readable.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">What is class imbalance effect on tree splits?</div>
+  <div class="ans-body"><div class="ans-overview">Imbalanced class distributions cause classification trees to favor the majority class unless explicitly corrected.</div><p class="ans-p">Split criteria like Gini and entropy optimize overall purity. When 95% of samples are negative, predicting 'negative' everywhere already yields 95% accuracy — the tree may never split in ways that improve minority class detection because doing so can increase impurity in large nodes.</p><p class="ans-p">Remedies include <code>class_weight='balanced'</code> in sklearn, which reweights samples inversely proportional to class frequency so minority samples influence splits more. Resampling (SMOTE, undersampling) inside cross-validation pipelines is another approach.</p><p class="ans-p">Evaluate with metrics that reflect minority class performance: F1, precision-recall AUC, balanced accuracy, or a custom cost matrix — not raw accuracy. Threshold tuning on predicted probabilities can further shift the operating point toward recall or precision as business needs dictate.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Majority-class bias: high accuracy can hide zero minority recall.</li><li><code>class_weight='balanced'</code> upweights minority samples during splitting.</li><li>SMOTE or undersampling can rebalance training data (inside CV pipelines only).</li><li>Use F1, PR-AUC, or balanced accuracy instead of accuracy alone.</li><li>Adjust decision threshold on predict_proba outputs for cost-sensitive decisions.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> On imbalanced data, accuracy misleads — reweight classes and evaluate with minority-aware metrics.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">How would you evaluate a classification tree?</div>
+  <div class="ans-body"><div class="ans-overview">Evaluate classification trees on held-out data using metrics aligned with class balance and business costs.</div><p class="ans-p">Accuracy measures overall correct predictions but is misleading when classes are imbalanced. Precision (of positive predictions, how many are correct), recall (of actual positives, how many were found), and F1 (harmonic mean of precision and recall) provide a fuller picture for binary problems.</p><p class="ans-p">ROC-AUC measures ranking quality across thresholds; PR-AUC is preferred when positives are rare. The confusion matrix shows false positives and false negatives explicitly — essential when error costs are asymmetric (e.g., missing fraud vs false alarm).</p><p class="ans-p">Use stratified k-fold cross-validation for hyperparameter tuning. Single trees often produce poorly calibrated probability estimates (leaf proportions can be 0 or 1); compare against a logistic regression baseline to assess whether the tree's complexity is justified.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Accuracy: overall correctness — unreliable under imbalance.</li><li>Precision, recall, F1: essential for binary classification with minority class.</li><li>ROC-AUC for ranking; PR-AUC when positives are rare.</li><li>Confusion matrix reveals FP/FN counts for cost analysis.</li><li>Stratified cross-validation for hyperparameter selection.</li><li>Compare to logistic regression as an interpretable baseline.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Pick evaluation metrics that match your class balance and the cost of each type of mistake.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">What is the difference between CART and ID3/C4.5 (high level)?</div>
+  <div class="ans-body"><div class="ans-overview">CART, ID3, and C4.5 are the main decision tree families — CART dominates modern libraries.</div><p class="ans-p">CART (Classification and Regression Trees) builds binary trees using Gini (classification) or MSE (regression). It handles both task types, supports cost-complexity pruning, and is the algorithm behind sklearn's DecisionTreeClassifier and Random Forest base learners.</p><p class="ans-p">ID3 uses entropy and information gain with multi-way splits (one branch per category value). It handles classification only and can overfit with high-cardinality features. C4.5 extends ID3 with gain ratio, continuous feature handling, and missing value support.</p><p class="ans-p">In practice, CART's binary splitting and unified regression/classification framework make it the default choice. Random Forest, Gradient Boosting, and XGBoost all build on CART-style trees.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>CART: binary splits, Gini/MSE, classification + regression, cost-complexity pruning.</li><li>ID3: multi-way splits, entropy, classification only — rarely used alone today.</li><li>C4.5: gain ratio, handles continuous features and missing values — predecessor to C5.0.</li><li>sklearn, Random Forest, and most boosting libraries use CART-style trees.</li><li>Multi-way vs binary splits produce different tree shapes for the same data.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> When you use sklearn or Random Forest, you are using CART — binary splits optimized by Gini or MSE.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">Can decision trees capture non-linear relationships without feature engineering?</div>
+  <div class="ans-body"><div class="ans-overview">Decision trees automatically capture non-linear relationships and feature interactions through sequential splits.</div><p class="ans-p">Each split can depend on a different feature, so the tree naturally models interaction effects without creating explicit cross terms. For example, 'income matters more when age < 30' emerges as income splits appearing below age splits for young samples.</p><p class="ans-p">The resulting decision boundary is a step function that can approximate complex regions. However, boundaries are always axis-aligned — a diagonal decision surface requires many small rectangular steps, which increases tree depth and overfitting risk.</p><p class="ans-p">Polynomial features can help trees approximate smoother boundaries but often widen the train-validation gap. For truly linear relationships, logistic regression is simpler and more stable. Trees excel when the signal involves thresholds, interactions, or heterogeneous subgroups.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Sequential splits on different features encode interactions automatically.</li><li>Step-function boundaries approximate complex regions without manual feature engineering.</li><li>Axis-aligned splits struggle with diagonal boundaries unless depth is high.</li><li>Polynomial features add flexibility but increase overfitting risk.</li><li>Prefer trees when domain logic involves thresholds and subgroup effects.</li></ul><div class="ans-example"><strong>Example:</strong> A tree might first split on region, then on income within each region — capturing that income thresholds differ by geography without an explicit region × income feature.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Trees discover interactions and non-linear patterns from data, but axis-aligned splits limit how smoothly they can fit diagonal boundaries.</div></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Decision Tree — Classification</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">SmartRetail builds email spam detector with 500 features, depth-unlimited tree gets 100% train accuracy. Fix?</div>
+  <div class="ans-body"><div class="ans-overview">A HealthFirst spam detector with 100% training accuracy and unlimited depth is severely overfit.</div><p class="ans-p">When building the model, trains a spam classification tree with no depth limit, the model can achieve perfect training accuracy by creating leaves for individual email patterns, rare word combinations, or even sender-specific quirks that do not generalize. Spam filters must perform well on new, unseen emails — memorization is useless in production.</p><p class="ans-p">The fix is to constrain tree complexity and validate on held-out data. Set max_depth between 10 and 20 as a starting range, increase min_samples_leaf to 5–50 so each leaf represents a meaningful group of emails, and tune using cross-validation comparing training vs validation accuracy. A healthy model shows a small gap between the two curves.</p><p class="ans-p">Also inspect the tree for suspicious rules referencing unique identifiers or overly specific word counts that appear in only one training email. Feature auditing prevents leakage-driven overfitting alongside depth controls.</p><h4 class="ans-h4">Step-by-Step Explanation</h4><ol class="ans-ol"><li>Train a baseline tree with max_depth=5 and record validation F1.</li><li>Grid-search max_depth and min_samples_leaf with 5-fold CV.</li><li>Select the simplest model within 1% of best validation F1.</li><li>Evaluate final model on a held-out test set before deployment.</li></ol><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>100% training accuracy with unlimited depth is a red flag for overfitting.</li><li>Set max_depth=10–20 and min_samples_leaf=5–50 as starting constraints.</li><li>Use cross-validation; compare train vs validation accuracy gap.</li><li>Inspect rules for memorization of individual training samples.</li><li>Validation performance, not training accuracy, selects the final model.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Perfect training accuracy in spam detection usually means the tree memorized — constrain depth and validate rigorously.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">In healthcare, tree splits first on &#x27;customer_id&#x27;. Why is this a red flag and how prevent?</div>
+  <div class="ans-body"><div class="ans-overview">Splitting on customer_id in a classification tree causes data leakage and must be excluded.</div><p class="ans-p">If the project's tree selects customer_id as a top split feature, the model is learning individual customer identities rather than generalizable behavior patterns. Customer IDs are arbitrary labels with no predictive meaning for new customers — they encode memorization of training rows.</p><p class="ans-p">This is a classic <strong>data leakage</strong> problem. Exclude all identifier columns (customer_id, transaction_id, email hash) before training. Run feature importance or permutation importance audits after fitting to verify no proxy identifiers remain.</p><p class="ans-p">If multiple rows exist per customer (longitudinal data), use group-based cross-validation so all rows from one customer appear in the same fold. Standard random CV leaks future customer rows into training when predicting past rows from the same customer.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Customer_id is an identifier, not a predictive feature — exclude it.</li><li>Top importance on ID columns signals memorization or leakage.</li><li>Audit features before training; maintain a whitelist for production.</li><li>Use GroupKFold when multiple rows share the same customer.</li><li>Replace IDs with aggregate customer-level features if history is informative.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> IDs let trees cheat by memorizing individuals — remove them and use group-based CV for repeated customers.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">Tree depth 3 gives AUC 0.72, depth 15 gives 0.71 on validation. Explain and recommend.</div>
+  <div class="ans-body"><div class="ans-overview">When depth 15 performs worse on validation than depth 3, the deeper tree is overfitting.</div><p class="ans-p">the recommended approach is to recognize this as a textbook bias-variance pattern. At depth 3, the tree captures broad, stable patterns with low variance. At depth 15, it creates many small leaves tailored to training noise, inflating training performance while hurting validation.</p><p class="ans-p">Choose depth 3 or tune between depths 3–8 using cross-validation. Plot a validation curve of F1 (or your target metric) vs max_depth — performance typically rises, peaks, then falls as overfitting dominates.</p><p class="ans-p">Combine depth limits with min_samples_leaf >= 5 to prevent tiny leaves. If depth 3 underfits (low train and val performance), increase gradually while monitoring both curves.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Validation metric is the ground truth for model selection — not training performance.</li><li>Depth 15 worse than depth 3 confirms overfitting at greater depth.</li><li>Tune max_depth in range 3–8 with cross-validation.</li><li>Plot learning curve: metric vs depth to find the peak.</li><li>Add min_samples_leaf to stabilize leaves when increasing depth slightly.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Shallower trees generalize better when validation says so — trust the validation curve over training accuracy.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">Class ratio 95:5. Tree predicts all negatives, accuracy 95%. Better approach in this scenario&#x27;s project?</div>
+  <div class="ans-body"><div class="ans-overview">95% accuracy from predicting all negatives fails the minority class — it is necessary to reweight and use F1.</div><p class="ans-p">In the project's imbalanced problem, a tree that never predicts the positive class achieves 95% accuracy if negatives dominate. This is a useless model for detecting the minority class (fraud, disease, churn) even though accuracy looks excellent.</p><p class="ans-p">Apply <code>class_weight='balanced'</code> so minority samples carry more weight during splitting. Combine with SMOTE or random undersampling inside a cross-validation pipeline (never before splitting train/test). Lower max_depth slightly to prevent overfitting on synthetic or rare minority samples.</p><p class="ans-p">Optimize F1 or PR-AUC, not accuracy. If the tree supports predict_proba, tune the classification threshold on validation data to balance precision and recall according to business costs.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High accuracy can mask zero minority-class recall.</li><li><code>class_weight='balanced'</code> adjusts split criteria for imbalance.</li><li>SMOTE/undersampling only inside training folds — avoid leakage.</li><li>Optimize F1, PR-AUC, or a custom cost metric.</li><li>Threshold tuning on probabilities shifts precision-recall trade-off.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> When negatives dominate, accuracy rewards ignoring the minority class — reweight and measure F1 instead.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">Stakeholder wants rules: &#x27;IF income&gt;50K AND age&lt;30 THEN approve&#x27;. Map to tree interpretation.</div>
+  <div class="ans-body"><div class="ans-overview">The rule IF income>50K AND age<30 maps to a tree path: root splits income at 50K, then age at 30.</div><p class="ans-p">Decision trees build nested conditions. The root node might test income <= 50000. Samples with income above 50K go to the right child. That child then tests age <= 30. Samples with age below 30 reach a leaf predicting the target class.</p><p class="ans-p">Each internal node corresponds to one feature test; the conjunction of all tests along a path equals one IF-THEN rule. Different paths from root to different leaves form the complete rule set.</p><p class="ans-p">you can export these rules using sklearn's <code>export_text</code> or visualize with <code>plot_tree</code>. This direct mapping from tree structure to business logic is why trees are favored for explainable classification.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Root node = first condition; each child adds the next condition.</li><li>A path from root to leaf = one IF-THEN rule.</li><li>Leaf node stores the predicted class (majority vote).</li><li><code>export_text</code> and <code>plot_tree</code> reveal the full rule set.</li><li>Order of splits matters — income at root does not mean income is always most important globally.</li></ul><div class="ans-example"><strong>Example:</strong> Path: [income > 50K] → [age < 30] → Leaf: Approve (85% of training samples in leaf are class Approve).</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Every tree prediction is one IF-THEN rule — follow the path from root to leaf to read it.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">Categorical feature with 200 unique job titles causes deep bushy tree. Preprocessing options?</div>
+  <div class="ans-body"><div class="ans-overview">200 distinct job titles create high-cardinality categorical features that drive deep, unstable trees.</div><p class="ans-p">in this scenario's dataset, one-hot encoding 200 job titles creates 200 binary columns. The tree may split on rare titles, creating leaves with very few samples that overfit to specific individuals rather than job-related risk patterns.</p><p class="ans-p">Better approaches: group titles into broader categories (Executive, Technical, Service, Other); use target encoding or frequency encoding with cross-validation to prevent leakage; collapse titles appearing fewer than N times into an 'Other' bucket.</p><p class="ans-p">Native categorical tree algorithms (CatBoost, LightGBM) handle high cardinality more efficiently than one-hot + sklearn DecisionTree. If stuck with sklearn, encoding strategy matters as much as hyperparameter tuning.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High cardinality → many splits or one-hot columns → overfitting risk.</li><li>Group rare titles into 'Other'; keep top N frequent titles.</li><li>Target/frequency encoding with CV avoids leakage from global statistics.</li><li>One-hot encoding 200 levels creates sparse, deep trees.</li><li>Consider CatBoost or grouped categories for 200+ levels.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Rare job titles become overfitting hooks — group, encode, or use algorithms built for high-cardinality categories.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">Two trees differ only in min_samples_leaf (1 vs 20). Validation F1 improves with 20. Why?</div>
+  <div class="ans-body"><div class="ans-overview">Increasing min_samples_leaf to 20 improved F1 because leaves now contain enough samples for stable majority votes.</div><p class="ans-p">When building the model, set min_samples_leaf=1, the tree created many singleton or tiny leaves where the majority class was determined by one or two samples — noisy and unstable. With min_samples_leaf=20, each leaf must contain at least 20 training samples, forcing the tree to generalize and producing smoother decision boundaries.</p><p class="ans-p">This regularization often improves F1 on imbalanced data because minority class leaves need sufficient support to represent the class reliably rather than capturing one lucky minority sample.</p><p class="ans-p">The trade-off: if min_samples_leaf is too high relative to dataset size, the tree underfits — both train and validation F1 drop. Tune between 5 and 50 using cross-validation.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>min_samples_leaf=1 allows noisy singleton leaves.</li><li>min_samples_leaf=20 ensures stable class proportions in each leaf.</li><li>Higher values smooth the decision boundary and reduce overfitting.</li><li>Too high → underfitting if dataset is small.</li><li>Tune with CV; F1 improvement confirms better generalization.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Requiring at least 20 samples per leaf trades fine-grained rules for stable, generalizable class predictions.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">Monotonic constraint: higher credit score should not decrease approval probability. Can single tree guarantee?</div>
+  <div class="ans-body"><div class="ans-overview">A standard CART classification tree cannot natively enforce monotonic constraints on predictions.</div><p class="ans-p">If the project's business requires that predicted probability of approval never decreases as income increases, a standard decision tree may violate this. Different branches can split on income at different thresholds with opposite effects, producing non-monotonic behavior.</p><p class="ans-p">Options: use monotonic constrained gradient boosting (XGBoost with monotone_constraints, sklearn 1.4+ experimental monotonic constraints on HistGradientBoostingClassifier), post-process predictions, or switch to logistic regression with constrained coefficients.</p><p class="ans-p">Document this limitation to stakeholders if a single interpretable tree is required but monotonicity is a hard business rule. A shallow tree may approximate monotonic behavior but cannot guarantee it.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Standard CART trees can increase and decrease predictions across feature values.</li><li>Monotonic constraints require specialized algorithms (XGBoost, HistGradientBoosting).</li><li>Logistic regression with sign constraints on coefficients is a simpler alternative.</li><li>Post-processing (isotonic regression on tree outputs) can partially enforce monotonicity.</li><li>Communicate that vanilla DecisionTreeClassifier has no monotonic guarantee.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> If predictions must always increase with a feature, a plain decision tree is the wrong tool — use constrained models.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Cost of false negative is 10× false positive in medical screening. Modify tree training how?</div>
+  <div class="ans-body"><div class="ans-overview">When false negatives cost 10× false positives, increase the positive class weight or lower the decision threshold.</div><p class="ans-p">In the project's cost-sensitive scenario (e.g., missing a disease case vs a false alarm), the default 0.5 probability threshold treats both errors equally. The tree should favor recall for the positive class to minimize expensive false negatives.</p><p class="ans-p">Set higher <code>class_weight</code> for the positive class so splits prioritize separating positives. Alternatively, keep the tree unchanged and tune the classification threshold on validation data to achieve acceptable recall while monitoring precision.</p><p class="ans-p">Evaluate with a custom cost metric: Cost = 10×FN + 1×FP. Report this alongside F1 so stakeholders see the model optimized for their actual error costs, not generic accuracy.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Asymmetric costs require asymmetric treatment — not default 0.5 threshold.</li><li>Increase class_weight for the positive (minority/critical) class.</li><li>Threshold tuning on predict_proba directly controls FP/FN trade-off.</li><li>Medical screening and fraud detection typically prioritize recall.</li><li>Report custom cost metric alongside standard classification metrics.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> When missing a positive is 10× worse than a false alarm, weight the positive class and tune the threshold toward recall.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">Explain to compliance why tree chose &#x27;zip_code&#x27; as top split in healthcare lending model.</div>
+  <div class="ans-body"><div class="ans-overview">Using zip_code as a top split in healthcare lending raises fairness and regulatory concerns.</div><p class="ans-p">If the project's credit model splits on zip_code early, the tree may be using geography as a proxy for race, ethnicity, or other protected attributes. Even without explicit protected columns, zip_code can encode demographic patterns that lead to <strong>disparate impact</strong> — legally and ethically problematic in lending.</p><p class="ans-p">Review the model with legal/compliance teams. Consider removing zip_code and using permitted economic features (debt-to-income, payment history). Test for disparate impact across protected groups on held-out data.</p><p class="ans-p">Fairness-aware modeling may require constrained optimization, adversarial debiasing, or alternative features that capture legitimate creditworthiness without geographic proxy. Document all fairness testing for regulatory audits.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>zip_code can proxy for race and other protected attributes.</li><li>Top splits on geography warrant fairness review and legal consultation.</li><li>Remove or replace with non-protected economic indicators.</li><li>Test for disparate impact across demographic groups.</li><li>Maintain documentation for regulatory compliance (ECOA, fair lending).</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Geographic splits in lending models often encode bias — audit for fairness and remove proxy features.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">Ensemble of one tree vs bagging same tree — when would you still prefer tuning one interpretable tree?</div>
+  <div class="ans-body"><div class="ans-overview">Prefer a single tuned tree when the solution requires mandatory interpretability and performance is acceptable.</div><p class="ans-p">Random Forest or boosting may achieve higher AUC, but when it is necessary to deliver auditable IF-THEN rules to regulators or customers, a single well-tuned tree is the appropriate choice. Document every split threshold and leaf prediction for compliance review.</p><p class="ans-p">Bagging the same tree without feature randomization does not help — ensemble gains come from diverse trees. Accept a modest AUC drop in exchange for full transparency. Limit max_depth to 5–8 so the rule set remains human-readable.</p><p class="ans-p">Validate that the simpler tree still meets minimum performance thresholds defined by the business. If not, consider a two-tier approach: tree for explanation, ensemble for internal scoring.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Single tree = full rule transparency for regulators and stakeholders.</li><li>Bagging identical trees adds no diversity — use Random Forest for accuracy instead.</li><li>Limit depth to 5–8 for readable rule sets.</li><li>Accept lower AUC vs ensemble when interpretability is mandatory.</li><li>Document all rules and validate against minimum performance requirements.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Choose one well-tuned shallow tree when the business needs readable rules more than maximum AUC.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">Missing values in 30% of &#x27;employment_length&#x27;. Compare surrogate splits vs imputation before tree.</div>
+  <div class="ans-body"><div class="ans-overview">30% missing employment_length requires a deliberate imputation strategy compared before deployment.</div><p class="ans-p">sklearn's DecisionTreeClassifier cannot handle NaN in employment_length. it is necessary to impute before training. Compare median imputation (simple, robust), mode imputation (for categorical versions), and model-based MICE imputation.</p><p class="ans-p">Add a binary <code>employment_length_missing</code> indicator so the tree can learn whether missingness itself predicts the target — often informative in credit and HR data. Validate each strategy's impact on cross-validated F1, not just training performance.</p><p class="ans-p">For comparison, train an XGBoost model that handles missing values natively via learned default directions. If XGBoost significantly outperforms imputed sklearn trees, the missing data pattern may be structurally important.</p><h4 class="ans-h4">Step-by-Step Explanation</h4><ol class="ans-ol"><li>Create employment_length_missing indicator column.</li><li>Build pipelines: median impute, MICE impute, and XGBoost native.</li><li>Compare stratified CV F1 for each approach.</li><li>Deploy the winning strategy with frozen imputation parameters.</li></ol><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>sklearn trees require complete data — impute 30% missing before fit.</li><li>Compare median, mode, and MICE imputation via cross-validation.</li><li>Add missingness indicator column — missing may be predictive.</li><li>Apply identical imputation in production pipeline.</li><li>Benchmark against XGBoost native missing handling.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Heavy missingness demands a validated imputation plan — and possibly a missingness indicator the tree can split on.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">Train/validation gap widens after adding polynomial features. Tree-specific regularization?</div>
+  <div class="ans-body"><div class="ans-overview">Polynomial features that widen the train-validation gap signal overfitting — reduce depth and prune aggressively.</div><p class="ans-p">When building the model, adds polynomial features and sees training accuracy rise while validation F1 falls, the expanded feature space gives the tree more opportunities to fit noise. Interaction and squared terms create many near-duplicate splits that fragment the data.</p><p class="ans-p">Reduce max_depth, increase min_samples_leaf (e.g., 20–50), and apply cost-complexity pruning with ccp_alpha. Remove polynomial terms that do not have domain justification — trees already capture interactions without explicit cross terms.</p><p class="ans-p">Compare the polynomial + tree model against the original features + tree on validation F1. If original features win, drop polynomials entirely. Regularized ensembles (Random Forest with limited depth) are an alternative if non-linearity is genuinely needed.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Polynomial features expand split search space → overfitting risk.</li><li>Widen train-val gap after adding polynomials confirms overfitting.</li><li>Reduce max_depth; increase min_samples_leaf; apply ccp_alpha pruning.</li><li>Remove unjustified polynomial terms — trees capture interactions natively.</li><li>Compare validation F1 with and without polynomial features.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> If polynomials hurt validation performance, the tree is fitting noise — simplify the tree or drop the extra features.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">SmartRetail needs real-time scoring &lt;5ms. Is deep decision tree suitable?</div>
+  <div class="ans-body"><div class="ans-overview">A deep tree for HealthFirst scoring under 5ms latency should be replaced with a shallow tree of depth 5–8.</div><p class="ans-p">Single tree inference is O(depth) — each sample traverses one path from root to leaf. A deep tree with hundreds of nodes adds microseconds per prediction, but the real concern for {co} is predictability and cache efficiency at scale.</p><p class="ans-p">A shallow tree (depth 5–8) with max_leaf_nodes capped (e.g., 32–64) delivers sub-millisecond inference on typical hardware while remaining interpretable. Benchmark on production-equivalent hardware with expected batch sizes.</p><p class="ans-p">Deep trees are still far faster than large Random Forests (100+ trees). If latency remains tight, serialize the tree to ONNX or Treelite for optimized inference, or compile rules into a simple if-else code path.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Single tree inference cost = O(depth) — shallow trees are very fast.</li><li>Target max_depth=5–8 and max_leaf_nodes=32–64 for <5ms SLA.</li><li>Benchmark on production hardware with realistic batch sizes.</li><li>Deep trees still faster than 100-tree Random Forest ensembles.</li><li>Compile to ONNX/Treelite or export rules for maximum inference speed.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> For strict latency SLAs, cap tree depth and leaf count — shallow trees score in microseconds.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">Post-deployment: top split feature importance shifted from &#x27;tenure&#x27; to &#x27;recent_purchases&#x27;. Interpret drift.</div>
+  <div class="ans-body"><div class="ans-overview">When the top split shifts from tenure to recent_purchases, investigate concept drift or seasonality.</div><p class="ans-p">If the team retrained a tree and found tenure was the root split last month but recent_purchases is root now, the data-generating process may have changed. Customers may be churning based on recent behavior rather than loyalty duration — a signal of <strong>concept drift</strong> or seasonal effects.</p><p class="ans-p">Investigate data pipeline changes first (new feature, changed calculation, data collection bug). If legitimate, retrain on a recent rolling window (e.g., last 90 days) and monitor feature importance monthly.</p><p class="ans-p">Deploy champion/challenger testing: run the new tree alongside the old model and compare live performance. Set alerts when top-3 feature importances shift beyond a threshold, triggering automatic retraining review.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Shifting root split suggests changing predictive relationships (concept drift).</li><li>Check for data pipeline bugs before assuming drift.</li><li>Retrain on recent data window to capture current patterns.</li><li>Monitor feature importance monthly in production.</li><li>Champion/challenger deployment validates retrained models safely.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> A new top split is a signal to investigate drift, seasonality, or data changes — not just accept the new tree blindly.</div></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>

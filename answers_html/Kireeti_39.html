@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — KNN — Classification</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>KNN — Classification</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">KNN — Classification — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 200" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <rect x="30" y="70" width="110" height="60" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="85" y="105" text-anchor="middle" font-size="12" fill="#1e40af">Labeled Data</text>
+  <text x="160" y="105" font-size="18" fill="#2563eb">+</text>
+  <rect x="180" y="70" width="100" height="60" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="230" y="105" text-anchor="middle" font-size="12" fill="#92400e">New point</text>
+  <text x="300" y="105" font-size="18" fill="#2563eb">→</text>
+  <rect x="320" y="55" width="130" height="90" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="385" y="88" text-anchor="middle" font-size="12" fill="#1e40af">K nearest neighbors</text>
+  <text x="385" y="112" text-anchor="middle" font-size="11" fill="#64748b">by distance</text>
+  <text x="470" y="105" font-size="18" fill="#2563eb">→</text>
+  <rect x="490" y="55" width="150" height="90" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="565" y="88" text-anchor="middle" font-size="12" fill="#5b21b6">Majority Vote</text>
+  <text x="565" y="112" text-anchor="middle" font-size="11" fill="#64748b">3 of 5 → Class A</text>
+  <text x="660" y="105" font-size="18" fill="#2563eb">→</text>
+  <rect x="680" y="70" width="30" height="60" rx="6" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="695" y="105" text-anchor="middle" font-size="10" fill="#065f46">A</text>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>Class = argmax<sub>c</sub> |{neighbors with class c}|</li><li>P(class=c) = (count of class c in K neighbors) / K</li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">KNN — Classification</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">How does KNN perform classification?</div>
+  <div class="ans-body"><div class="ans-overview">KNN classification assigns a class label by majority vote among the K nearest training neighbors in feature space.</div><p class="ans-p">K-Nearest Neighbors classification is a <strong>non-parametric, instance-based</strong> learner: it stores the full labeled training set and, at inference, finds the K closest training points to the query, then assigns the class that appears most frequently among those neighbors. No global decision boundary is learned during training.</p><p class="ans-p">Decision boundaries are implicit and locally defined — they can be highly non-linear and adapt to complex class geometries when K is small. As K increases, boundaries smooth and approach the global majority class distribution. Feature scaling, K selection, and distance metric choice are the primary levers controlling performance.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Non-parametric lazy learner — stores all training data</li><li>Prediction via majority vote among K nearest neighbors</li><li>Local, adaptive decision boundaries without explicit training</li><li>Requires scaled features and tuned K for reliable performance</li><li>Implemented via sklearn <code>KNeighborsClassifier</code></li><li>Natural fit for case-based reasoning and prototype matching</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> KNN classification is a simple vote-based local classifier whose quality hinges on scaling, K, and neighborhood density.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">What is majority voting in KNN classification?</div>
+  <div class="ans-body"><div class="ans-overview">Majority voting selects the class with the most representatives among K neighbors; ties are resolved by distance weighting or smaller effective K.</div><p class="ans-p">Given K=5 neighbors labeled {A, A, A, B, B}, class A wins with 3 votes. Uniform voting gives each neighbor equal weight regardless of distance. When two classes tie (K=4, two A and two B), sklearn breaks ties by preferring the class of the closer neighbor, or you can reduce K, use <code>weights='distance'</code>, or require odd K to reduce tie frequency in binary problems.</p><p class="ans-p">For multi-class problems with many labels, ties become more common at moderate K. Distance-weighted voting assigns higher weight to closer neighbors, often resolving ties in favor of the nearer class and improving performance on overlapping class regions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Majority class among K neighbors wins the prediction</li><li>Uniform voting: one vote per neighbor regardless of distance</li><li>Odd K reduces exact ties in binary classification</li><li>Ties: use weights='distance' or prefer nearer neighbor's class</li><li>Multi-class ties more frequent — weighted vote recommended</li><li>sklearn tie-break uses neighbor ordering by distance</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">How obtain class probabilities from KNN?</div>
+  <div class="ans-body"><div class="ans-overview">KNN class probabilities equal the proportion of neighbors belonging to each class, optionally weighted by inverse distance.</div><p class="ans-p">With K=5 and neighbors {A, A, A, B, B}, <code>predict_proba</code> returns P(A)=0.6, P(B)=0.4 under uniform voting. These are raw neighbor proportions, not calibrated probabilities — a query deep in class A territory may show P(A)=1.0 while borderline queries show noisy estimates like P(A)=0.6.</p><p class="ans-p">Distance-weighted proportions give closer neighbors more influence: <code>weights='distance'</code> computes weighted class fractions. Use these proportions for threshold tuning, but apply Platt scaling or isotonic regression on a validation set if well-calibrated probabilities are required for pricing or compliance decisions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>predict_proba = neighbor class proportions (uniform or weighted)</li><li>K=5, 3 class A → P(A) = 0.6 under uniform voting</li><li>Raw KNN probabilities often poorly calibrated</li><li>Use for ranking and threshold tuning; calibrate for absolute probability needs</li><li>Platt scaling or isotonic regression post-hoc on validation set</li><li>Jagged probabilities vs. smooth logistic — threshold tuning differs</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">Effect of K on classification boundary smoothness?</div>
+  <div class="ans-body"><div class="ans-overview">Small K produces jagged, complex decision boundaries; large K smooths boundaries toward the global majority class distribution.</div><p class="ans-p">At <strong>K=1</strong>, each training point creates a Voronoi cell — the decision boundary passes equidistant between adjacent points, producing extremely complex, noise-sensitive regions. A single mislabeled training point creates an isolated prediction island.</p><p class="ans-p">As K grows, boundaries smooth because votes aggregate over larger neighborhoods. Very large K approaches predicting the global majority class everywhere, ignoring local structure. Visualize boundaries in 2D (PCA projection) to build intuition for how K affects your specific dataset.</p><p class="ans-p">The optimal K balances capturing local class structure against smoothing label noise. Stratified cross-validation on F1 or AUC across a grid of odd K values is the standard tuning approach — never select K based on training accuracy alone.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>K=1: Voronoi cells, maximum boundary complexity</li><li>Small K: high variance, overfitting to training noise</li><li>Large K: smooth boundaries, risk of underfitting local patterns</li><li>Visualize 2D decision boundaries after PCA projection</li><li>Tune K via stratified cross-validation on F1 or AUC</li><li>Business may prefer smoother boundaries (larger K) for stability</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">Why scale features before KNN classification?</div>
+  <div class="ans-body"><div class="ans-overview">Unscaled features distort KNN distance calculations, causing neighbors to be selected on irrelevant large-magnitude dimensions.</div><p class="ans-p">KNN classification depends entirely on distance ranking. A feature ranging 0–1,000,000 (annual revenue) overwhelms a feature ranging 0–1 (binary flag) in Euclidean distance, so neighbors are chosen primarily by revenue similarity regardless of other predictive attributes.</p><p class="ans-p">Mandatory preprocessing: fit <strong>StandardScaler</strong> on training data, transform all splits and production queries identically. Embed in <code>Pipeline([('scaler', StandardScaler()), ('knn', KNeighborsClassifier())])</code> to prevent leakage and ensure reproducibility. Document feature column order.</p><p class="ans-p">In production, serialize the entire Pipeline as one artifact so the scaler and classifier stay synchronized. Any change to scaling parameters without rebuilding the neighbor index invalidates distance rankings and can silently degrade accuracy across all predictions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Unscaled large-range features dominate neighbor selection</li><li>StandardScaler mandatory before KNeighborsClassifier</li><li>Fit scaler on training data only — not full dataset pre-split</li><li>Pipeline enforces consistent preprocessing at train and inference</li><li>Same transform for training, validation, test, and production</li><li>Verify feature order matches between environments</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">Compare KNN to logistic regression for classification.</div>
+  <div class="ans-body"><div class="ans-overview">KNN captures local non-linear decision boundaries; logistic regression assumes a single global linear boundary in feature space.</div><p class="ans-p">Logistic regression learns one coefficient vector and produces a linear decision surface (or soft-max generalization for multi-class). It trains quickly, predicts instantly, and provides interpretable coefficients. KNN makes no global assumption — boundaries bend locally around dense class regions.</p><p class="ans-p">KNN excels when class separation varies across feature space (e.g., fraud patterns that differ by customer segment). Logistic regression excels when a global linear separator approximates the truth. Compare stratified CV F1 or AUC on identical splits. KNN has no training cost but <strong>slow inference</strong>; logistic is the reverse.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN: local non-linear boundaries, lazy learning, slow inference</li><li>Logistic: global linear boundary, fast inference, interpretable coefficients</li><li>KNN better for irregular local class patterns with enough data</li><li>Logistic better for globally separable classes and production latency</li><li>Compare stratified CV F1/AUC on same splits</li><li>KNN probabilities jagged; logistic smoother and easier to calibrate</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">What is curse of dimensionality for KNN?</div>
+  <div class="ans-body"><div class="ans-overview">In high-dimensional spaces, KNN suffers from the curse of dimensionality — distances concentrate and neighbors lose discriminative power.</div><p class="ans-p">As dimensionality D increases, the ratio of distance to the nearest neighbor versus the farthest neighbor approaches 1 — all points appear equidistant. The K nearest neighbors are barely closer than random points, so their labels provide little information and classification accuracy degrades toward majority-class baseline.</p><p class="ans-p">Mitigate with feature selection, PCA to 10–50 components, or domain-specific embeddings. For high-dimensional sparse text (TF-IDF), cosine distance often outperforms Euclidean. Tree-based models (Random Forest, XGBoost) typically handle high-D tabular data better than KNN.</p><p class="ans-p">A practical rule: if the number of features exceeds the square root of training sample size, scrutinize whether KNN is appropriate. Dimensionality reduction should be fit inside cross-validation folds to prevent information leakage from the test set.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High D → all pairwise distances become similar</li><li>K neighbors no more informative than random points</li><li>Feature selection and PCA reduce effective dimensionality</li><li>Sparse text: cosine distance preferred over Euclidean</li><li>Tree models often outperform KNN in high-D tabular settings</li><li>Monitor CV accuracy as features are added — may decrease</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">How handle class imbalance in KNN (weighted voting)?</div>
+  <div class="ans-body"><div class="ans-overview">Class imbalance causes KNN to predict the majority class — address with class weights, resampling, lower K, or threshold tuning on neighbor proportions.</div><p class="ans-p">With 90% class A and 10% class B, K=11 neighbors typically contain 9–10 class A labels, so KNN rarely predicts B regardless of the query's true class. Uniform majority voting amplifies the imbalance.</p><p class="ans-p">Remedies include <code>class_weight='balanced'</code> in sklearn (though KNN support is limited — prefer resampling), SMOTE applied inside the training pipeline only, choosing smaller K so local neighborhoods can capture minority density, and optimizing the classification threshold on <code>predict_proba</code> outputs to maximize minority recall or PR-AUC.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Majority class dominates K-neighbor votes under imbalance</li><li>SMOTE or undersampling in training pipeline only — never on test</li><li>Smaller K may capture local minority clusters</li><li>Optimize threshold on predict_proba for minority recall</li><li>Evaluate with PR-AUC, F1, recall@k — not accuracy alone</li><li>Stratified k-fold CV preserves class ratios in folds</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">What distance metrics for mixed or categorical data?</div>
+  <div class="ans-body"><div class="ans-overview">Mixed or categorical features require appropriate distance metrics — Hamming for binary, Gower for mixed, one-hot with caution for nominal data.</div><p class="ans-p">Euclidean distance on label-encoded categoricals treats codes as ordinal numbers. One-hot encoding plus Euclidean is common but creates high-dimensional sparse spaces where distance concentration worsens. <strong>Hamming distance</strong> counts mismatched binary/categorical features and works well for survey or binary flag data.</p><p class="ans-p"><strong>Gower distance</strong> handles mixed numeric and categorical in a single dissimilarity matrix, usable with sklearn BallTree via a precomputed distance matrix. Target encoding (with CV) reduces dimensionality for high-cardinality categoricals.</p><p class="ans-p">Always validate that your chosen metric produces sensible neighbor lists on a handful of manually inspected queries before deploying. A wrong encoding or metric can pass cross-validation while producing nonsensical neighbor matches on edge cases.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Do not label-encode unordered categories as integers</li><li>Hamming distance for binary/categorical mismatch counting</li><li>Gower distance for mixed numeric + categorical features</li><li>One-hot + Euclidean workable but increases dimensionality</li><li>Target encoding with CV for high-cardinality categoricals</li><li>Custom metric via BallTree or precomputed distance matrix</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">Computational complexity of KNN classification at inference?</div>
+  <div class="ans-body"><div class="ans-overview">KNN classification inference costs O(n·d) per query brute-force; spatial indices reduce average cost to O(log n) for moderate d.</div><p class="ans-p">Each prediction scans all n training points across d features unless an index is built. For n=1,000,000, this is prohibitive for real-time APIs. sklearn automatically selects <code>BallTree</code> or <code>KDTree</code> when <code>algorithm='auto'</code> and d is moderate (typically under 20–30).</p><p class="ans-p">Build the index once after training data is finalized, reuse for batch predictions, and rebuild when data updates. For millions of points or strict latency SLAs, approximate NN libraries (FAISS IVF, HNSW) trade tiny recall loss for 10–100× speedups.</p><p class="ans-p">Profile end-to-end latency including preprocessing (scaling, imputation) on production hardware under expected concurrent load. Index build time is amortized over many queries but must be budgeted in nightly batch pipelines.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Brute force: <code>O(n·d)</code> per classification query</li><li>BallTree/KDTree: ~<code>O(log n)</code> average for moderate d</li><li>Index built once, queried many times</li><li>Rebuild index when training data changes significantly</li><li>Approximate NN (FAISS, Annoy) for million-point training sets</li><li>Profile latency on production hardware before deployment</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">How choose K for classification via cross-validation?</div>
+  <div class="ans-body"><div class="ans-overview">Choose K for classification via stratified k-fold cross-validation, optimizing F1, AUC, or a business-aligned metric.</div><p class="ans-p">Search odd K values (3, 5, 7, …, 21) to reduce binary ties. Use <code>GridSearchCV</code> with <code>StratifiedKFold</code> inside a Pipeline with StandardScaler. Optimize the metric aligned with business goals — F1 for balanced precision-recall, PR-AUC for rare positive class, ROC-AUC for ranking.</p><p class="ans-p">Jointly tune K with <code>weights</code>, <code>metric</code>, and <code>p</code>. Nested cross-validation provides unbiased performance estimates when reporting final model quality to stakeholders.</p><p class="ans-p">Record the full hyperparameter search results — not just the winning K — so stakeholders can assess sensitivity. A flat validation curve across K ∈ {5, 7, 9} suggests the model is robust; a sharp peak suggests careful production monitoring.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Stratified k-fold CV preserves class ratios in each fold</li><li>Grid search odd K values with Pipeline + StandardScaler</li><li>Optimize F1, PR-AUC, or ROC-AUC — not accuracy under imbalance</li><li>Joint tune K, weights, and distance metric</li><li>Nested CV for unbiased final performance reporting</li><li>Plot metric vs. K curve to confirm clear optimum</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">What is weighted KNN classification?</div>
+  <div class="ans-body"><div class="ans-overview">Weighted KNN classification gives closer neighbors more influence in the vote — sklearn's weights='distance' down-weights far neighbors.</div><p class="ans-p">Uniform voting treats a neighbor at distance 0.1 the same as one at distance 10. <code>weights='distance'</code> assigns vote weight <code>∝ 1/d</code>, so the nearest neighbor dominates when classes overlap in feature space. This often improves recall on borderline cases and helps break ties.</p><p class="ans-p">Add a small epsilon to distances to prevent division by zero when a query exactly matches a training point. Compare stratified CV F1 for uniform vs. weighted at the same K before deploying.</p><p class="ans-p">Weighted voting is particularly valuable in imbalanced or overlapping class settings where the nearest one or two neighbors carry the true signal and distant neighbors in the K-set would otherwise dilute the correct vote.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>weights='distance': closer neighbors have higher vote weight</li><li>Helps borderline and overlapping class regions</li><li>Can improve minority class recall under imbalance</li><li>Add epsilon to distance for zero-distance stability</li><li>Compare uniform vs. weighted F1 on validation folds</li><li>Especially useful when K must be moderately large</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">Can KNN work with text data directly?</div>
+  <div class="ans-body"><div class="ans-overview">KNN can classify text by representing documents as TF-IDF vectors and finding nearest neighbors in vector space.</div><p class="ans-p">Convert raw text to TF-IDF sparse vectors (scikit-learn <code>TfidfVectorizer</code>), then apply KNeighborsClassifier with <code>metric='cosine'</code> or <code>metric='euclidean'</code> on L2-normalized vectors. This is a classic baseline for short-text categorization, spam detection, and FAQ matching.</p><p class="ans-p">Limitations: high-dimensional sparse space suffers distance concentration; no semantic understanding beyond token overlap; not competitive with modern embeddings + classifiers for complex NLP. Works well for small corpora, prototype matching ('find similar tickets'), and explainability via neighbor documents.</p><p class="ans-p">For production text KNN, apply TruncatedSVD after TF-IDF to compress to 100–300 dimensions, use cosine metric, and return the neighbor document titles alongside the predicted class for user-facing explainability.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>TF-IDF vectorization → KNN in vector space</li><li>Cosine distance often better than Euclidean for sparse text</li><li>Simple baseline for short-text classification and FAQ matching</li><li>High-D sparse space — consider dimensionality reduction (SVD)</li><li>Explainability: return similar training documents with prediction</li><li>Modern embeddings outperform for complex semantic tasks</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">What are ties in majority vote and how resolve?</div>
+  <div class="ans-body"><div class="ans-overview">Ties in majority vote occur when multiple classes receive equal neighbor counts — resolve with distance weighting, odd K, or nearest-neighbor tie-break.</div><p class="ans-p">Binary classification with even K frequently produces 50/50 ties. Multi-class problems tie when several classes share the same neighbor count. sklearn's default breaks ties by selecting the class of the closest neighbor among tied classes.</p><p class="ans-p">Prevention strategies: use odd K for binary problems, enable <code>weights='distance'</code>, or reduce K by 2 when a tie is detected at prediction time. Document tie-breaking behavior for audit and reproducibility in regulated applications.</p><p class="ans-p">In regulated or high-stakes deployments, log tie events and the tie-breaking outcome. Frequent ties signal that K should be adjusted or that the feature space lacks sufficient separation between competing classes.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Even K in binary classification → frequent 50/50 ties</li><li>Multi-class ties when neighbor counts equal across classes</li><li>sklearn tie-break: class of nearest neighbor among tied</li><li>Prevention: odd K, distance-weighted voting</li><li>Document tie-breaking logic for compliance audits</li><li>Prefer weighted vote over random tie-break in production</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">When prefer KNN classification over tree-based models?</div>
+  <div class="ans-body"><div class="ans-overview">Prefer KNN classification for small datasets, local patterns, and case-based explanations; prefer tree models for high-D tabular, latency, and scale.</div><p class="ans-p">KNN strengths: intuitive 'similar instances' explanations for churn, fraud review, or medical case matching; no training phase; adapts to irregular local boundaries. Weaknesses: slow inference at scale, curse of dimensionality, no native handling of unseen classes, fragile to adversarial perturbations.</p><p class="ans-p">Random Forest and XGBoost are stronger defaults for structured tabular classification at scale — faster inference, built-in feature importance, better high-D performance. Use KNN when explainability via neighbor retrieval is a primary requirement and n is manageable after scaling and indexing.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN preferred: small n, local patterns, case-based reasoning needs</li><li>Tree models preferred: high-D tabular, large n, latency constraints</li><li>KNN: return neighbor IDs for 'similar customers who churned'</li><li>RF/XGBoost: better default for production tabular classification</li><li>KNN fragile to adversarial perturbations vs. ensemble trees</li><li>Always scale features; tune K with stratified CV</li></ul></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">KNN — Classification</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">EduTrack digit-like tabular classification; K=1 gets 99% train, 70% test. Next steps in this scenario?</div>
+  <div class="ans-body"><div class="ans-overview">DataPulse achieves 99% training accuracy but 70% test with K=1 — classic overfitting requiring higher K, scaling, and cross-validation.</div><p class="ans-p">K=1 memorizes every training point as its own Voronoi cell — training accuracy nears 100% because each point classifies itself correctly, but test accuracy collapses as the model chases label noise and idiosyncratic training examples. the recommended approach is to immediately increase K, add StandardScaler, and run stratified cross-validation.</p><p class="ans-p">Try K ∈ {5, 7, 9, 11} with a Pipeline, check for label noise in training data, and compare against a logistic regression baseline. Plot learning curves (accuracy vs. K) to find the bias-variance sweet spot where test accuracy stabilizes.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>K=1 → ~99% train, ~70% test = severe overfitting</li><li>Increase K via stratified cross-validation on F1 or accuracy</li><li>Add StandardScaler in Pipeline before KNeighborsClassifier</li><li>Check training data for mislabeled or duplicate rows</li><li>Compare to logistic regression baseline on same splits</li><li>Plot train vs. test accuracy across K values</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> K=1 overfits tabular classification — tune K with CV and always scale features.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">Class A 90%, B 10%. KNN with K=11 rarely predicts B. Solutions?</div>
+  <div class="ans-body"><div class="ans-overview">90/10 class imbalance with K=11 causes KNN to rarely predict minority class B — apply resampling, smaller K, or threshold tuning.</div><p class="ans-p">With 90% class A, a neighborhood of 11 neighbors typically contains 9–10 class A labels. Uniform majority vote almost always returns A, yielding near-zero recall for class B regardless of the query's true label.</p><p class="ans-p">Solutions: SMOTE inside the training pipeline (never on test data), try K=3 or K=5 to capture local minority clusters, use <code>weights='distance'</code>, optimize classification threshold on <code>predict_proba[:, 1]</code> to maximize PR-AUC or minority recall, and evaluate with stratified k-fold CV using F1 and PR-AUC — not accuracy.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>K=11 with 90/10 imbalance → majority vote always predicts A</li><li>SMOTE in training pipeline only — prevent leakage</li><li>Try smaller K (3, 5) for local minority density</li><li>Optimize threshold on predict_proba for class B recall</li><li>Evaluate with PR-AUC and F1 — accuracy is misleading</li><li>Stratified k-fold CV preserves class ratios</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">Manhattan vs Euclidean distance changes borderline cases in education risk scoring. Which try first?</div>
+  <div class="ans-body"><div class="ans-overview">Manhattan vs. Euclidean distance affects borderline education risk cases — try both with stratified cross-validation.</div><p class="ans-p">Euclidean (L2) squares per-feature differences, amplifying the impact of large outlier values in individual features — common in education financial or transaction data with heavy-tailed distributions. Manhattan (L1) sums absolute differences, treating each feature's deviation linearly and often producing more robust neighbor selection.</p><p class="ans-p">Run <code>GridSearchCV</code> over <code>metric=['euclidean', 'manhattan']</code> alongside K tuning. Compare stratified CV F1 on borderline cases (queries where the two metrics select different neighbors). Default to Euclidean first; switch to Manhattan if validation F1 improves.</p><p class="ans-p">Document the chosen metric in the model card alongside K and preprocessing steps. If borderline cases drive business decisions (credit approvals, fraud flags), analyze them separately — the metric that wins on average F1 may not win on the highest-stakes subset.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Euclidean default — sensitive to outlier feature magnitudes</li><li>Manhattan (L1) more robust for heavy-tailed features</li><li>GridSearchCV over metric and K jointly</li><li>Compare F1 specifically on borderline validation cases</li><li>Financial/risk features often favor Manhattan</li><li>Document chosen metric in model card</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">High-dimensional sparse binary features; most neighbors equidistant. Problem and fix?</div>
+  <div class="ans-body"><div class="ans-overview">High-dimensional sparse binary features make most neighbors equidistant — apply dimensionality reduction or feature selection before KNN.</div><p class="ans-p">In a 10,000-dimensional binary feature space, most training points share few active features with any query, and Hamming/Euclidean distances cluster tightly around a common value. The K 'nearest' neighbors are essentially random, and majority vote reflects global class prevalence rather than local similarity.</p><p class="ans-p">Apply TruncatedSVD or PCA to 50–200 components retaining most variance, or select top features by chi-square or mutual information. Cosine distance on L2-normalized sparse vectors sometimes helps. If reduction does not restore discriminative neighbors, switch to L1-regularized logistic regression or tree ensembles.</p><p class="ans-p">Fit dimensionality reduction inside cross-validation folds to prevent leakage. After reduction, verify that mean neighbor distance on validation queries is meaningfully smaller than random baseline — if not, KNN is unlikely to outperform simpler classifiers.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High-D sparse binary → distance concentration problem</li><li>TruncatedSVD/PCA to 50–200 components before KNN</li><li>Feature selection via chi-square or mutual information</li><li>Cosine distance on L2-normalized sparse vectors</li><li>If neighbors remain uninformative, use linear or tree models</li><li>Monitor mean neighbor distance on validation queries</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">Need explainability: &#x27;similar to customers X,Y,Z who churned&#x27;. KNN advantage?</div>
+  <div class="ans-body"><div class="ans-overview">KNN naturally supports explainability by returning the K most similar training instances — ideal for 'customers like X, Y, Z who churned' narratives.</div><p class="ans-p">Unlike black-box models, KNN predictions come with built-in evidence: the neighbor indices and their features. For a churn prediction, return the three nearest customers who churned with their tenure, usage, and complaint history — enabling case-based reasoning that regulators and customer service teams can understand.</p><p class="ans-p">Implement <code>kneighbors()</code> alongside <code>predict()</code> in the serving API. Store neighbor metadata (anonymized customer IDs, key features) in the response payload. Document that similarity is association, not causation.</p><p class="ans-p">Train customer-facing teams to present neighbors as illustrative examples, not definitive proof. Include neighbor distance in the response so users can gauge how closely the query matches the cited examples.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>kneighbors() returns IDs and distances of influencing training points</li><li>Natural case-based reasoning for churn, fraud, and support</li><li>Return neighbor profiles alongside prediction in API response</li><li>Regulatory-friendly in contexts requiring similar-instance justification</li><li>Anonymize neighbor identifiers in customer-facing outputs</li><li>Similarity explains association, not causal mechanism</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">Adversarial attack: tiny feature perturbation changes neighbor set. RF vs KNN robustness?</div>
+  <div class="ans-body"><div class="ans-overview">Tiny adversarial feature perturbations can swap KNN neighbor sets; Random Forest averages hundreds of rules and is generally more robust.</div><p class="ans-p">KNN decisions depend entirely on a small set of nearest neighbors — a small input perturbation can replace all K neighbors and flip the predicted class. Random Forest aggregates votes across many trees trained on bootstrap samples and random feature subsets, smoothing out local fragility.</p><p class="ans-p">For production systems facing adversarial inputs, combine input validation bounds, ensemble methods, and anomaly detection on neighbor distance. If explainability requires KNN, monitor mean neighbor distance and flag queries where neighbors are unusually far (potential adversarial or out-of-distribution inputs).</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN fragile: small perturbation → entirely different neighbor set</li><li>Random Forest more robust via ensemble averaging</li><li>Input validation: enforce feature range bounds</li><li>Monitor mean neighbor distance for anomaly detection</li><li>Ensemble KNN votes across random feature subsets for partial robustness</li><li>Rate-limit and flag suspicious query patterns</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">Multi-class with 20 labels; K=5 too small for stable vote. Rule of thumb for K?</div>
+  <div class="ans-body"><div class="ans-overview">20-class classification with K=5 produces unstable votes — increase K or use weighted voting for stable multi-class predictions.</div><p class="ans-p">With 20 classes and K=5, each neighbor contributes only one vote, and many classes may have zero representatives in the neighborhood. Predictions become high-variance — small changes in query position swap the majority class entirely.</p><p class="ans-p">Rule of thumb: K should be large enough that several classes have representation in typical neighborhoods — try K ≈ √n or K ∈ {15, 21, 25}. Use <code>weights='distance'</code>, ensure stratified training sampling, and evaluate per-class F1 to confirm no class is systematically ignored.</p><p class="ans-p">Inspect the confusion matrix for classes with zero predicted labels — a sign that K is too small or those classes occupy sparse regions of feature space. Consider hierarchical classification: group similar labels first, then classify within groups.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>K=5 too small for 20-class problem — unstable votes</li><li>Try K = 15–25 or K ≈ √n as starting point</li><li>Weighted voting stabilizes borderline multi-class cases</li><li>Stratified sampling ensures all classes in training</li><li>Evaluate per-class F1 — check for ignored classes</li><li>Confusion matrix to identify systematically misclassified labels</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">Production: new category appears not in training. KNN behavior?</div>
+  <div class="ans-body"><div class="ans-overview">KNN cannot predict a class not seen in training — it always returns one of the K neighbors' known labels.</div><p class="ans-p">If a new product category, fraud typology, or customer segment emerges after training, KNN has no mechanism to output that label. It assigns the majority class among the K nearest known examples, which may be wrong with high apparent confidence if neighbors are uniformly from one old class.</p><p class="ans-p">Deploy a novelty detection layer: if mean neighbor distance exceeds a threshold calibrated on validation data, route to a human reviewer or 'unknown' bucket instead of auto-classifying. Schedule retraining when new categories accumulate sufficient labeled examples.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN output limited to classes present in training data</li><li>New categories → misclassified as nearest known class</li><li>Novelty detection via mean neighbor distance threshold</li><li>Fallback 'unknown' bucket for out-of-distribution queries</li><li>Retrain when new category has enough labeled examples</li><li>Monitor distribution of neighbor distances in production</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Duplicate training rows dominate neighbor searches. Data cleaning before KNN?</div>
+  <div class="ans-body"><div class="ans-overview">Duplicate training rows dominate neighbor searches and inflate vote counts — deduplicate before fitting KNN.</div><p class="ans-p">If 50 identical feature vectors with the same label exist in training, any nearby query retrieves many copies of the same point, artificially inflating that class's vote count. Distance ties to duplicates waste K slots that should represent diverse training examples.</p><p class="ans-p">Deduplicate via <code>drop_duplicates()</code> on feature columns, or <code>groupby(features).agg({'label': lambda x: x.mode()[0]})</code> when duplicates have conflicting labels (data quality issue). Audit training data for copy-paste errors and synthetic oversampling artifacts.</p><p class="ans-p">After deduplication, re-tune K because the effective training density changes. Log the deduplication count in the data pipeline metadata so downstream teams know the training set was cleaned.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Duplicate rows inflate same-class vote counts</li><li>drop_duplicates on feature columns before fit</li><li>Groupby features, aggregate label by mode if conflicts exist</li><li>Conflicting labels on duplicates = data quality bug</li><li>SMOTE duplicates are intentional — distinguish from data errors</li><li>Audit neighbor lists in validation for duplicate dominance</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">Compare uniform vs distance-weighted vote when classes overlap in feature space.</div>
+  <div class="ans-body"><div class="ans-overview">When classes overlap in feature space, distance-weighted voting outperforms uniform voting by favoring nearer, more representative neighbors.</div><p class="ans-p">In overlapping regions, uniform K=7 voting may include 3 class A and 4 class B neighbors spread across the overlap zone. Distance weighting gives the 2 closest neighbors (both class A, distance 0.3) more influence than the 4 distant class B neighbors (distance 2.0), correctly predicting A.</p><p class="ans-p">Compare stratified CV F1 for <code>weights='uniform'</code> vs. <code>weights='distance'</code> at the same K. Visualize overlap with PCA-colored scatter plots. Weighted voting is especially valuable when classes are not cleanly separable.</p><p class="ans-p">Report both uniform and weighted F1 in the model evaluation report so stakeholders can see the improvement on overlapping regions. If weighted voting helps only marginally, uniform voting may be preferred for simpler explainability.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Overlapping classes: uniform vote includes distant misleading neighbors</li><li>weights='distance' favors closer, more representative neighbors</li><li>Compare F1: uniform vs. weighted on validation folds</li><li>Visualize class overlap with 2D PCA scatter</li><li>Weighted vote helps borderline cases in mixed regions</li><li>Add epsilon to distance for numerical stability</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">EduTrack latency budget 10ms; K=1 with 1M training points. Approximate NN feasible?</div>
+  <div class="ans-body"><div class="ans-overview">DataPulse needs 10ms latency with 1M training points — approximate nearest-neighbor indexing makes K=1 feasible at scale.</div><p class="ans-p">Brute-force KNN on 1M points exceeds 10ms on typical hardware. Build a FAISS IVF or HNSW index offline — query time drops to 1–5ms with >99% recall@1. For K=1 specifically, approximate NN is especially effective because only the single nearest neighbor matters.</p><p class="ans-p">Reduce dimensionality via PCA before indexing if d > 50. Profile latency on production hardware with concurrent load. Cache the index in memory. Document the approximate recall trade-off — validate that 99% recall@1 does not materially hurt F1 on a holdout set.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>1M points brute force: far exceeds 10ms budget</li><li>FAISS IVF or HNSW: 1–5ms query with >99% recall@1</li><li>K=1 especially suited to approximate NN (single neighbor)</li><li>PCA before indexing if dimensionality is high</li><li>Profile under concurrent production load</li><li>Validate F1 impact of approximate vs. exact NN on holdout</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">Cross-validation picks K=7 but business wants simpler K=3 for interpretability. Tradeoff?</div>
+  <div class="ans-body"><div class="ans-overview">Cross-validation selects K=7 but the business wants K=3 for interpretability — present the performance trade-off table.</div><p class="ans-p">K=3 means each prediction is justified by only three similar instances — easier for customer-facing teams to explain. K=7 may yield 2–3% higher F1 but requires showing seven neighbor profiles. Quantify the cost: 'K=3 achieves F1=0.82 vs. K=7 at F1=0.85 — a 3-point drop for simpler explanations.'</p><p class="ans-p">If the F1 drop is within business tolerance, deploy K=3 and document the decision. Show side-by-side neighbor examples for both settings on representative queries so stakeholders understand what they gain and lose.</p><p class="ans-p">Re-evaluate the K=3 vs. K=7 trade-off quarterly as new labeled data arrives — the cost of simplicity may shrink as the training set grows and K=3 performance improves.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>CV optimal K=7 vs. business K=3 for interpretability</li><li>Quantify F1/AUC drop: e.g., 0.85 → 0.82</li><li>K=3: three neighbor stories per prediction — simpler</li><li>Present performance table across K = 3, 5, 7</li><li>Business may accept small metric drop for clarity</li><li>Document chosen K and rationale in model card</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">Missing value in query point — impute vs distance on available features only?</div>
+  <div class="ans-body"><div class="ans-overview">Missing values in a query point require imputation before KNN distance — partial-distance approaches are risky without careful normalization.</div><p class="ans-p">sklearn KNeighborsClassifier does not accept NaN. Impute missing query features with training median/mode via a fitted <code>SimpleImputer</code> or <code>KNNImputer</code> before distance calculation. Partial distance on available features only can work but requires custom metrics and normalization — a query with 3 of 10 features may falsely match others sng those 3 values.</p><p class="ans-p">Preferred approach: <code>Pipeline([('imputer', SimpleImputer()), ('scaler', StandardScaler()), ('knn', KNeighborsClassifier())])</code> fit on training data. Apply identically at inference. Document imputation strategy for audit.</p><p class="ans-p">Log imputed feature values in the prediction response when missing inputs are common, so reviewers can see which features were estimated rather than observed. High missingness rates may indicate upstream data quality issues worth fixing before relying on KNN.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN does not handle NaN — impute before distance calculation</li><li>Pipeline: Imputer → StandardScaler → KNeighborsClassifier</li><li>KNNImputer uses similar rows for missing value fill</li><li>Partial distance on available features is risky</li><li>Fit imputer on training data only</li><li>Same imputation at training and production inference</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">Concept drift: neighbor labels from outdated period. Retrain frequency for education?</div>
+  <div class="ans-body"><div class="ans-overview">Concept drift in education stale neighbor labels — retrain on a rolling window and monitor neighbor distance and recent-slice F1.</div><p class="ans-p">KNN assumes training labels remain relevant. In education, customer behavior, fraud patterns, or product categories shift over months — neighbors from an outdated period carry obsolete labels, degrading predictions even when feature similarity remains high.</p><p class="ans-p">Retrain weekly or monthly on a rolling window (e.g., last 90 days). Monitor mean neighbor distance distribution — a sudden increase suggests feature space drift. Track F1 on the most recent 30-day holdout slice separately from overall CV. Deploy champion/challenger models to compare old vs. refreshed KNN.</p><p class="ans-p">Define explicit retrain triggers: F1 drop below threshold on recent slice, mean neighbor distance increase beyond 2 standard deviations, or accumulation of N new labeled examples in a previously unseen category.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Stale neighbor labels from outdated training period</li><li>Rolling training window: e.g., last 90 days of labeled data</li><li>Retrain weekly/monthly depending on drift speed</li><li>Alert when mean neighbor distance increases sharply</li><li>Monitor F1 on recent 30-day slice separately</li><li>Champion/challenger deployment for refreshed models</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">KNN — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">KNN probability estimates jagged vs logistic smooth. Impact on threshold tuning?</div>
+  <div class="ans-body"><div class="ans-overview">KNN produces jagged, stepwise probability estimates while logistic regression gives smooth probabilities — threshold tuning behaves differently.</div><p class="ans-p">KNN <code>predict_proba</code> jumps in increments of <code>1/K</code> — with K=5, possible values are {0.0, 0.2, 0.4, 0.6, 0.8, 1.0}. Small threshold changes can flip many predictions simultaneously. Logistic regression produces continuous probabilities, enabling fine-grained threshold optimization.</p><p class="ans-p">For cost-sensitive threshold tuning, plot precision-recall curves for both models. Apply Platt scaling or isotonic regression to KNN proportions if smooth calibrated probabilities are needed. If threshold sensitivity is problematic, logistic or calibrated tree models may be preferable despite lower peak AUC.</p><p class="ans-p">When deploying KNN with threshold-based routing, test threshold stability by perturbing K ± 2 and checking whether the optimal threshold shifts dramatically. Large shifts indicate unreliable probability estimates for operational use.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>KNN probabilities step in 1/K increments — jagged</li><li>Logistic probabilities continuous — fine threshold control</li><li>Small threshold change can flip many KNN predictions</li><li>Platt scaling calibrates KNN proportions post-hoc</li><li>Plot PR curves for both models at multiple thresholds</li><li>Choose logistic if smooth calibrated probabilities required</li></ul></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>

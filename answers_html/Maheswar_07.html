@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — Logistic Regression</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>Logistic Regression</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">Logistic Regression — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 200" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#2563eb"/></marker></defs>
+  <rect x="30" y="70" width="110" height="60" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="85" y="105" text-anchor="middle" font-size="14" fill="#1e40af">Features X</text>
+  <line x1="140" y1="100" x2="175" y2="100" stroke="#2563eb" stroke-width="2" marker-end="url(#ar2)"/>
+  <rect x="175" y="70" width="130" height="60" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="240" y="95" text-anchor="middle" font-size="13" fill="#1e40af">Linear Score z</text>
+  <text x="240" y="115" text-anchor="middle" font-size="10" fill="#64748b">z = Xβ</text>
+  <line x1="305" y1="100" x2="340" y2="100" stroke="#2563eb" stroke-width="2" marker-end="url(#ar2)"/>
+  <rect x="340" y="60" width="120" height="80" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="400" y="95" text-anchor="middle" font-size="13" fill="#5b21b6">Sigmoid σ(z)</text>
+  <text x="400" y="118" text-anchor="middle" font-size="10" fill="#64748b">p = 1/(1+e⁻ᶻ)</text>
+  <line x1="460" y1="100" x2="495" y2="100" stroke="#2563eb" stroke-width="2" marker-end="url(#ar2)"/>
+  <rect x="495" y="70" width="100" height="60" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="545" y="95" text-anchor="middle" font-size="12" fill="#92400e">Threshold</text>
+  <text x="545" y="115" text-anchor="middle" font-size="10" fill="#64748b">p ≥ 0.5 → class 1</text>
+  <rect x="620" y="70" width="80" height="60" rx="10" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="660" y="105" text-anchor="middle" font-size="14" fill="#065f46">Class</text>
+  <line x1="595" y1="100" x2="620" y2="100" stroke="#2563eb" stroke-width="2" marker-end="url(#ar2)"/>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>log(p/(1−p)) = Xβ</li><li>p = 1 / (1 + e<sup>−Xβ</sup>)</li><li>Log-Loss: −[y log(p) + (1−y)log(1−p)]</li><li>Odds Ratio = e<sup>βⱼ</sup></li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Logistic Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">What is logistic regression and what type of problems does it solve?</div>
+  <div class="ans-body"><div class="ans-overview">Logistic regression is a linear model for binary classification that estimates class probabilities through a log-odds link function.</div><div class="ans-formula">log(p/(1-p)) = β₀ + β₁x₁ + ... + βₙxₙ</div><p class="ans-p">Unlike linear regression, which predicts continuous outcomes, logistic regression models the <strong>log-odds</strong> (logit) of a binary outcome as a linear function of predictors: <code>log(p/(1-p)) = β₀ + β₁x₁ + ... + βₙxₙ</code>. The result is transformed by the sigmoid function to produce a probability between 0 and 1.</p><p class="ans-p">Despite the word 'regression' in its name, this is fundamentally a <strong>classification</strong> algorithm. It is widely used when stakeholders need both a predicted label and a calibrated probability score—for example, estimating the chance a customer will churn or a patient will be readmitted.</p><p class="ans-p">Logistic regression sits at the sweet spot between simplicity and usefulness: it is fast to train, scales to large datasets, and produces coefficients that analysts can explain to non-technical audiences. It remains the default baseline for binary classification before exploring tree-based or neural models.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Models the log-odds linearly; probabilities come from the sigmoid transformation.</li><li>Used for binary (two-class) outcomes, not continuous targets.</li><li>Each coefficient describes how a feature shifts odds, holding others constant.</li><li>Fast, interpretable baseline for classification problems.</li><li>Foundation for generalized linear models (GLMs) in statistics.</li><li>Works with regularization, cross-validation, and standard ML pipelines.</li></ul><div class="ans-example"><strong>Example:</strong> A lender predicts loan default (yes/no) from income, credit score, and debt-to-income ratio, outputting P(default) for each applicant to support approve/decline decisions.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Reach for logistic regression first when you need transparent probability estimates for a binary outcome.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">Explain the sigmoid function and how it maps linear output to probability.</div>
+  <div class="ans-body"><div class="ans-overview">The sigmoid function maps any real-valued score to a probability strictly between 0 and 1.</div><div class="ans-formula">σ(z) = 1 / (1 + e⁻ᶻ)</div><p class="ans-p">The sigmoid (logistic) function is defined as <code>σ(z) = 1 / (1 + e⁻ᶻ)</code>, where z is the linear combination β₀ + β₁x₁ + ... + βₙxₙ. Its characteristic S-shaped curve squashes unbounded scores into the valid probability range (0, 1).</p><p class="ans-p">At z = 0, the sigmoid outputs exactly 0.5—the natural decision boundary when no feature information favors either class. As z increases, the probability approaches 1 asymptotically; as z decreases, it approaches 0. The function is smooth and differentiable everywhere, which is essential for gradient-based optimization used in maximum likelihood estimation.</p><p class="ans-p">Geometrically, logistic regression produces a <strong>linear decision boundary</strong> in feature space: the set of points where P(y=1) = 0.5 corresponds to z = 0, a hyperplane. Non-linear decision boundaries require feature engineering (polynomial terms, interactions) or different model families.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Maps real numbers to probabilities in the open interval (0, 1).</li><li>S-shaped curve: z = 0 → p = 0.5; large |z| → probabilities near 0 or 1.</li><li>Smooth and differentiable—enables gradient descent and Newton methods.</li><li>Imposes a linear boundary in feature space at the default 0.5 threshold.</li><li>Inverse sigmoid (logit) converts probabilities back to log-odds.</li><li>Same link function used across generalized linear modeling.</li></ul><div class="ans-example"><strong>Example:</strong> If a customer's linear score z = 1.1, then σ(1.1) ≈ 0.75, meaning the model estimates a 75% chance of the positive class.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> The sigmoid is what turns logistic regression's linear log-odds model into usable probability scores.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">What is the log-loss (cross-entropy) cost function?</div>
+  <div class="ans-body"><div class="ans-overview">Log-loss (binary cross-entropy) is the standard loss function for logistic regression, penalizing confident wrong predictions heavily.</div><div class="ans-formula">L = -[y·log(p) + (1-y)·log(1-p)]</div><p class="ans-p">For a single observation, binary cross-entropy is <code>L = -[y·log(p) + (1-y)·log(1-p)]</code>, where y ∈ {0, 1} is the true label and p is the predicted probability of class 1. When the model is correct and confident, loss is near zero; when it is wrong and confident, loss grows without bound.</p><p class="ans-p">Summing log-loss across all training samples gives the total cost minimized during fitting. For logistic regression, this loss surface is <strong>convex</strong>, guaranteeing a single global minimum with no spurious local optima—a major advantage over neural networks.</p><p class="ans-p">Minimizing log-loss is mathematically equivalent to <strong>maximum likelihood estimation (MLE)</strong> under a Bernoulli likelihood assumption. This connection means the fitted model is the one that makes the observed labels most probable given the features, assuming independent observations.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Penalizes confident incorrect predictions much more than uncertain ones.</li><li>Convex for logistic regression—guarantees a unique global minimum.</li><li>Equivalent to maximizing Bernoulli log-likelihood (MLE).</li><li>Differentiable—supports gradient-based solvers (L-BFGS, SGD).</li><li>Evaluates probability quality, not just classification accuracy.</li><li>Extends naturally to multi-class via categorical cross-entropy.</li></ul><div class="ans-example"><strong>Example:</strong> Predicting p = 0.95 when y = 0 yields L ≈ 3.0, while predicting p = 0.55 when y = 0 yields L ≈ 0.80—the confident mistake is punished roughly four times more.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Log-loss trains the model to produce well-calibrated probabilities, not just correct labels.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">How do you interpret odds ratios from logistic regression coefficients?</div>
+  <div class="ans-body"><div class="ans-overview">Logistic regression coefficients describe changes in log-odds; exponentiating them yields interpretable odds ratios.</div><div class="ans-formula">ORⱼ = e^βⱼ</div><p class="ans-p">Each coefficient βⱼ represents the change in <strong>log-odds</strong> for a one-unit increase in feature xⱼ, holding all other predictors constant. Because log-odds are on a log scale, effects are <strong>multiplicative on the odds scale</strong>: the odds ratio for feature j is ORⱼ = e^βⱼ.</p><p class="ans-p">A positive βⱼ means the feature increases the odds of the positive class; a negative βⱼ decreases them. When βⱼ = 0, the feature has no association with the outcome after adjusting for other variables. The magnitude of βⱼ indicates strength, but interpretation depends on feature scaling and units.</p><p class="ans-p">Odds ratios are especially intuitive in epidemiology and finance. For example, β = 0.693 implies <code>e^0.693 ≈ 2</code>, meaning the odds double for each one-unit increase in that feature. Always report confidence intervals on odds ratios, not just point estimates.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>βⱼ = change in log-odds per one-unit increase in xⱼ (ceteris paribus).</li><li>Odds ratio = e^βⱼ; multiplicative effect on odds, not probability.</li><li>Positive β increases P(y=1); negative β decreases it.</li><li>Interpretation requires knowing feature units and scaling.</li><li>Confidence intervals on e^β assess statistical significance.</li><li>Non-linear features (log, polynomial) change the unit of interpretation.</li></ul><div class="ans-example"><strong>Example:</strong> If β_credit_score = 0.05, then e^0.05 ≈ 1.05: each additional credit-score point multiplies the odds of approval by about 5%, holding income and other factors fixed.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Translate coefficients to odds ratios when explaining model results to business stakeholders.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">What is the decision threshold and how does changing it affect precision/recall?</div>
+  <div class="ans-body"><div class="ans-overview">The classification threshold converts predicted probabilities into hard labels; the default 0.5 is rarely optimal for real decisions.</div><p class="ans-p">Logistic regression outputs a continuous probability p = P(y=1|x). To assign a class label, you compare p to a <strong>decision threshold</strong> τ: if p ≥ τ, predict class 1; otherwise predict class 0. The conventional default τ = 0.5 corresponds to equal costs for false positives and false negatives.</p><p class="ans-p">In practice, business costs are almost never symmetric. A fraud team may accept more false alarms to catch more fraud (lower τ), while a marketing team may only contact high-confidence leads (higher τ). Lowering the threshold increases <strong>recall</strong> but typically decreases <strong>precision</strong>, and vice versa.</p><p class="ans-p">The optimal threshold should be chosen using validation data, ROC or precision-recall curves, or an explicit cost matrix that weights false positives and false negatives according to business impact. Different segments or use cases may warrant different thresholds from the same model.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Default threshold 0.5 assumes equal misclassification costs.</li><li>Lower τ → higher recall, lower precision (more positive predictions).</li><li>Higher τ → higher precision, lower recall (fewer positive predictions).</li><li>Choose τ via ROC/PR analysis, cost matrix, or business KPI targets.</li><li>Threshold tuning does not retrain the model—only changes labeling.</li><li>Document the operational threshold used in production scoring.</li></ul><div class="ans-example"><strong>Example:</strong> A fraud model with τ = 0.3 catches 85% of fraud (high recall) but flags 15% of legitimate transactions; raising τ to 0.7 reduces false alarms but misses more fraud.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Treat 0.5 as a starting point—always tune the threshold to match your business cost structure.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">What assumptions are associated with logistic regression?</div>
+  <div class="ans-body"><div class="ans-overview">Logistic regression relies on assumptions about the data generating process; violating them affects inference and calibration.</div><p class="ans-p">The core modeling assumption is <strong>linearity in the log-odds</strong>: the relationship between each continuous predictor and the log-odds of the outcome is linear. Violations can be diagnosed with component-plus-residual (deviance residual) plots and addressed through transformations, splines, or polynomial terms.</p><p class="ans-p">Observations should be <strong>independent</strong>—one sample's outcome should not influence another's. Clustered or repeated-measures data requires mixed-effects or clustered standard errors. Unlike linear regression, logistic regression does <strong>not</strong> require normally distributed features or homoscedastic residuals.</p><p class="ans-p">Additional practical requirements include adequate <strong>sample size</strong> (rule of thumb: at least 10–15 events per predictor), limited <strong>multicollinearity</strong>, and absence of perfect separation (where a feature perfectly splits classes, causing infinite coefficients). Errors follow a Bernoulli distribution, not a normal distribution.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Linearity assumed on the log-odds scale, not on raw probability.</li><li>Independence of observations is required for valid standard errors.</li><li>No normality requirement for predictors or residuals.</li><li>Adequate sample size needed—especially events in the minority class.</li><li>Multicollinearity inflates coefficient variance without biasing estimates.</li><li>Perfect or quasi-perfect separation causes fitting failures or huge coefficients.</li></ul><div class="ans-example"><strong>Example:</strong> Plotting log-odds against age might reveal a U-shape; adding age² or binning age into categories can restore the linearity assumption on the log-odds scale.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Check log-odds linearity and sample adequacy before trusting coefficient p-values and confidence intervals.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">How does L1/L2 regularization apply to logistic regression?</div>
+  <div class="ans-body"><div class="ans-overview">L1 and L2 regularization prevent overfitting in logistic regression by penalizing large coefficients in the loss function.</div><div class="ans-formula">min log-loss + λ · (α·Σ|βⱼ| + (1-α)·Σβⱼ²)</div><p class="ans-p">Regularized logistic regression minimizes <code>log-loss + λ · penalty</code>, where λ controls penalty strength. In scikit-learn, the inverse <code>C = 1/λ</code> is used—<strong>smaller C means stronger regularization</strong>. Regularization is essential when you have many features relative to sample size or when multicollinearity is present. <strong>L2 (Ridge)</strong> adds λΣβⱼ², shrinking all coefficients toward zero but rarely to exactly zero. Ridge stabilizes estimates when predictors are correlated and reduces variance at the cost of slight bias. <strong>L1 (Lasso)</strong> adds λΣ|βⱼ|, which can drive some coefficients to exactly zero, performing automatic feature selection.</p><p class="ans-p">Elastic Net combines both penalties and is useful when feature groups are correlated. Always scale features before applying regularization so penalties are applied fairly across variables with different units. Tune λ (or C) via cross-validation on a grid of values.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>L1 (Lasso-logistic): sparse models, automatic feature selection.</li><li>L2 (Ridge-logistic): shrinks coefficients, handles multicollinearity.</li><li>Elastic Net blends L1 and L2 for correlated feature groups.</li><li>C = 1/λ in sklearn; smaller C = stronger penalty.</li><li>Feature scaling required before regularization.</li><li>Tune penalty strength via cross-validation.</li></ul><div class="ans-example"><strong>Example:</strong> With 200 features and 500 samples, unregularized logistic regression overfits; L1 with CV-tuned C selects 30 informative features and generalizes better on holdout data.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Use regularized logistic regression whenever feature count is high or coefficients seem unstable.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">What is multicollinearity&#x27;s effect on logistic regression coefficients?</div>
+  <div class="ans-body"><div class="ans-overview">Multicollinearity among predictors inflates coefficient variance and can produce misleading signs in logistic regression.</div><p class="ans-p">When two or more predictors are highly correlated, the model cannot cleanly attribute outcome variation to any single feature. Coefficient estimates become <strong>unstable</strong>: small data changes can cause large swings in β values, and signs may flip in ways that contradict domain knowledge.</p><p class="ans-p">This is the <strong>suppression effect</strong>: a variable that is positively associated with the outcome in a bivariate analysis may show a negative coefficient once a correlated confounder is added. The overall model predictions may still be accurate even when individual coefficients are unreliable.</p><p class="ans-p">Detect multicollinearity with the <strong>Variance Inflation Factor (VIF)</strong> (values above 5–10 are concerning), correlation matrices, and condition numbers. Remedies include removing redundant features, combining correlated variables, applying Ridge regularization, or using dimensionality reduction (PCA) when interpretability of individual features is less critical.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Highly correlated predictors inflate standard errors of coefficients.</li><li>Coefficient signs can flip due to suppression or confounding.</li><li>Overall predictions may remain accurate despite unstable coefficients.</li><li>Detect with VIF, correlation matrix, or condition index.</li><li>Ridge regularization is a common remedy without dropping features.</li><li>Domain knowledge should guide which correlated feature to retain.</li></ul><div class="ans-example"><strong>Example:</strong> Income and credit limit correlate at r = 0.92; including both yields unstable coefficients with opposite signs, while a Ridge model with one composite 'borrowing capacity' feature is stable.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Never interpret individual coefficients in isolation when VIF scores indicate multicollinearity.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">Explain maximum likelihood estimation in logistic regression.</div>
+  <div class="ans-body"><div class="ans-overview">Maximum likelihood estimation finds coefficient values that make the observed binary labels most probable given the features.</div><p class="ans-p">MLE chooses β to maximize the <strong>likelihood function</strong>—the probability of observing the actual y values given the predicted probabilities. For binary outcomes, each observation contributes a Bernoulli term, and the log-likelihood equals the negative log-loss (up to a constant). Minimizing log-loss is therefore identical to maximizing likelihood.</p><p class="ans-p">Unlike OLS linear regression, logistic regression has <strong>no closed-form solution</strong> for β. Iterative algorithms solve the optimization: Iteratively Reweighted Least Squares (IRLS), Newton-Raphson, and quasi-Newton methods like L-BFGS. These converge reliably because the log-loss is convex.</p><p class="ans-p">Regularization modifies the objective by adding a penalty term, which corresponds to a <strong>Bayesian prior</strong> on coefficients (L2 → Gaussian prior, L1 → Laplace prior). Convergence warnings or very large coefficients often signal separation issues or insufficient regularization.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>MLE maximizes P(data | β)—equivalent to minimizing log-loss.</li><li>No analytical solution; requires iterative optimization.</li><li>Common solvers: IRLS, Newton-Raphson, L-BFGS, SAG.</li><li>Convex objective guarantees convergence to global optimum.</li><li>Regularization = MAP estimation with a prior on coefficients.</li><li>Watch for convergence failures indicating separation or scaling issues.</li></ul><div class="ans-example"><strong>Example:</strong> Given 1,000 loan applications with default labels, MLE adjusts β until the predicted probabilities assign the highest total likelihood to the observed default/non-default pattern.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Logistic regression fitting is MLE under the hood—understanding this connects loss, likelihood, and regularization.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">What is the difference between binary and multinomial logistic regression?</div>
+  <div class="ans-body"><div class="ans-overview">Multinomial logistic regression extends binary logistic regression to classify observations among three or more categories.</div><div class="ans-formula">P(y=k|x) = e^(z_k) / Σⱼ e^(z_j)</div><p class="ans-p">For K classes, multinomial logistic regression (also called softmax regression) models the log-odds of each class relative to a <strong>reference class</strong>. With K classes, you estimate K−1 sets of coefficients (one-vs-rest formulation) or K full sets (multinomial loss), depending on implementation.</p><p class="ans-p">The <strong>softmax function</strong> generalizes the sigmoid: it converts K linear scores into K probabilities that sum to exactly 1. <code>P(y=k|x) = e^(z_k) / Σⱼ e^(z_j)</code>. This ensures a valid probability distribution over all classes.</p><p class="ans-p">In scikit-learn, <code>multi_class='multinomial'</code> uses the full softmax loss (preferred with L-BFGS), while <code>multi_class='ovr'</code> trains K independent binary classifiers. Multinomial is theoretically cleaner when classes are mutually exclusive. Interpretation of coefficients follows the same log-odds logic, but relative to the chosen baseline class.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Extends binary logistic regression to K ≥ 3 classes.</li><li>Softmax ensures class probabilities sum to 1.</li><li>One-vs-rest (OvR) vs multinomial (softmax) are two common formulations.</li><li>K−1 coefficient vectors needed with reference-class coding.</li><li>Same assumptions apply: log-odds linearity, independence.</li><li>Use macro/micro-averaged metrics for imbalanced multi-class problems.</li></ul><div class="ans-example"><strong>Example:</strong> Predicting product category among {Electronics, Clothing, Home, Food} with 'Electronics' as reference: each other category gets its own coefficient vector describing log-odds vs Electronics.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> For multi-class problems, prefer multinomial softmax over one-vs-rest when classes are mutually exclusive.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">How do you evaluate a logistic regression model beyond accuracy?</div>
+  <div class="ans-body"><div class="ans-overview">Evaluating logistic regression requires metrics beyond accuracy, especially when probabilities and class balance matter.</div><p class="ans-p">Accuracy alone can be misleading when classes are imbalanced—a model predicting the majority class always can achieve high accuracy while failing completely on the minority class. <strong>Precision, recall, and F1</strong> provide a richer picture of performance at a chosen threshold.</p><p class="ans-p">Because logistic regression outputs probabilities, <strong>log-loss</strong> evaluates how well-calibrated those probabilities are, independent of any threshold. <strong>ROC-AUC</strong> measures ranking ability (can the model distinguish positives from negatives?), while <strong>PR-AUC</strong> is more informative when positives are rare.</p><p class="ans-p">Always report a <strong>confusion matrix</strong> at the operational threshold your business will use in production. For multi-class problems, use macro-averaged F1 (equal weight per class) or micro-averaged F1 (equal weight per sample). Align the primary metric with the business cost of false positives versus false negatives.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Accuracy is insufficient for imbalanced datasets.</li><li>Precision, recall, F1 evaluate performance at a specific threshold.</li><li>Log-loss measures probability quality across all thresholds.</li><li>ROC-AUC for ranking; PR-AUC when positives are rare.</li><li>Confusion matrix at the business-chosen threshold is essential.</li><li>Choose the primary metric based on misclassification costs.</li></ul><div class="ans-example"><strong>Example:</strong> A medical screening model with 2% disease prevalence might show 98% accuracy while missing 60% of cases—recall and PR-AUC reveal this failure that accuracy hides.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Define your evaluation metric before training, based on what errors cost the business.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">What is a ROC curve and what does AUC represent?</div>
+  <div class="ans-body"><div class="ans-overview">ROC curves and AUC quantify a model's ability to rank positives above negatives across all possible thresholds.</div><p class="ans-p">The <strong>Receiver Operating Characteristic (ROC) curve</strong> plots the True Positive Rate (TPR = recall) against the False Positive Rate (FPR) as the classification threshold varies from 0 to 1. A model that perfectly separates classes reaches the top-left corner (TPR=1, FPR=0); a random classifier follows the diagonal. <strong>AUC (Area Under the Curve)</strong> summarizes this into a single number: the probability that a randomly chosen positive receives a higher score than a randomly chosen negative. AUC = 0.5 means random ranking; AUC = 1.0 means perfect separation. AUC is threshold-independent and relatively insensitive to class imbalance for ranking purposes.</p><p class="ans-p">When positives are very rare, the <strong>Precision-Recall (PR) curve</strong> is often more informative than ROC, because ROC can look optimistic with large numbers of true negatives. Compare models at specific operating points on the curve, not just by AUC alone.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>ROC plots TPR vs FPR across all thresholds.</li><li>AUC = P(score_positive > score_negative) for random pairs.</li><li>AUC 0.5 = random; 1.0 = perfect ranking.</li><li>Threshold-independent—does not reflect a specific business operating point.</li><li>PR curve preferred when the positive class is rare.</li><li>Crossing ROC curves: compare at the relevant FPR/TPR region.</li></ul><div class="ans-example"><strong>Example:</strong> Two models both have AUC 0.85, but Model A achieves 90% recall at 5% FPR while Model B needs 15% FPR—Model A is better for low false-alarm applications like fraud detection.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Use AUC for model selection during development, but always validate at your production threshold.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">What is class imbalance and how does it affect logistic regression?</div>
+  <div class="ans-body"><div class="ans-overview">Class imbalance skews logistic regression toward the majority class; specialized techniques restore minority-class performance.</div><p class="ans-p">When one class dominates (e.g., 96% non-churn, 4% churn), a model that always predicts the majority class achieves high <strong>accuracy</strong> but zero utility. Standard log-loss optimization reflects the base rate, so the model learns to assign low probabilities to the rare class, making threshold selection critical.</p><p class="ans-p">Mitigation strategies include <strong>class weights</strong> (e.g., <code>class_weight='balanced'</code> in sklearn, which inversely weights samples by class frequency), <strong>resampling</strong> (SMOTE oversampling, random undersampling), and <strong>threshold tuning</strong> on validation data to hit target recall or precision.</p><p class="ans-p">Apply resampling <strong>only within training folds</strong> of cross-validation to avoid data leakage. Compare weighted models against resampled models on a held-out test set using PR-AUC and recall at a fixed false-positive rate. Collecting more minority-class data is often the most effective long-term solution.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Imbalanced data makes accuracy misleading.</li><li>class_weight='balanced' up-weights minority samples during training.</li><li>SMOTE/undersampling help but must stay inside training pipelines.</li><li>Threshold tuning is often the simplest effective fix.</li><li>PR-AUC and recall@k are better metrics than accuracy.</li><li>More minority-class data beats algorithmic fixes long-term.</li></ul><div class="ans-example"><strong>Example:</strong> With 4% fraud rate, an unweighted model catches only 30% of fraud; class_weight='balanced' and threshold tuning at validation raise recall to 75% at 8% FPR.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Never evaluate an imbalanced classifier with accuracy alone—set a recall or PR-AUC target instead.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">How do you handle categorical predictors in logistic regression?</div>
+  <div class="ans-body"><div class="ans-overview">Categorical predictors must be encoded properly before entering logistic regression; incorrect encoding distorts coefficient interpretation.</div><p class="ans-p">Logistic regression requires numeric inputs, so <strong>unordered categorical variables</strong> must be converted via one-hot encoding (dummy variables). With K categories, use K−1 dummies and treat the omitted category as the <strong>reference level</strong>; coefficients then represent log-odds differences relative to that baseline.</p><p class="ans-p">Never label-encode unordered categories as integers (e.g., {Red=1, Blue=2, Green=3})—this imposes a false ordinal structure and produces meaningless coefficients. For <strong>high-cardinality</strong> categoricals (city, merchant ID), consider target encoding with cross-validation, hash encoding, or feature hashing to control dimensionality.</p><p class="ans-p">Watch for <strong>rare category levels</strong> that appear in only a handful of rows; they produce unstable estimates and may not generalize. Group rare levels into an 'Other' bucket, apply regularization, or exclude levels with insufficient support.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>One-hot encode unordered categories; drop one level as reference.</li><li>Never use integer label encoding for nominal categories.</li><li>Effect coding is an alternative to dummy coding in some frameworks.</li><li>High-cardinality: target encoding (with CV), hash encoding, or grouping.</li><li>Rare levels cause unstable coefficients—group or regularize.</li><li>Ordinal categories can use integer encoding if order is meaningful.</li></ul><div class="ans-example"><strong>Example:</strong> Encoding region {North, South, East, West} as three dummies with North as reference: β_South = 0.4 means customers in the South have e^0.4 ≈ 1.49 times the odds of the outcome vs North.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Treat categorical encoding as a modeling decision—reference level choice affects coefficient interpretation.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">What is calibration and why might predicted probabilities be poorly calibrated?</div>
+  <div class="ans-body"><div class="ans-overview">Calibration measures whether predicted probabilities match observed outcome frequencies—a critical property when probabilities drive decisions.</div><p class="ans-p">A well-calibrated model satisfies: among all predictions of 70%, approximately 70% of cases should be positive. <strong>Discrimination</strong> (ranking ability, measured by AUC) and <strong>calibration</strong> (absolute probability accuracy) are independent—a model can rank excellently while systematically over- or under-estimating probabilities.</p><p class="ans-p">Assess calibration with a <strong>reliability diagram</strong>: bin predictions by probability, plot mean predicted probability vs actual positive rate in each bin. The diagonal line represents perfect calibration. The <strong>Brier score</strong> and <strong>Expected Calibration Error (ECE)</strong> provide single-number summaries.</p><p class="ans-p">If calibration is poor, apply <strong>post-hoc calibration</strong> on a held-out validation set: <strong>Platt scaling</strong> (logistic calibration on logits) or <strong>isotonic regression</strong> (non-parametric monotonic mapping). Recalibrate periodically in production, especially after model retraining or population shifts.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Calibration: predicted probabilities match observed frequencies.</li><li>Good AUC does not guarantee good calibration.</li><li>Reliability diagram and Brier score diagnose miscalibration.</li><li>Platt scaling: parametric recalibration on validation data.</li><li>Isotonic regression: flexible non-parametric recalibration.</li><li>Monitor calibration drift in production alongside AUC.</li></ul><div class="ans-example"><strong>Example:</strong> A model predicting 80% risk for 100 customers should see roughly 80 defaults; if only 50 default, probabilities are overconfident and need recalibration before pricing decisions.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> If stakeholders act on probability values—not just rankings—always verify and maintain calibration.</div></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Logistic Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">DataPulse predicts customer churn with 4% positive class. Which metrics matter most and why not accuracy?</div>
+  <div class="ans-body"><div class="ans-overview">At LogiFlow, with only 4% churn, accuracy is a misleading metric because a naive majority-class model scores 96%.</div><p class="ans-p">When LogiFlow faces a 4% annual churn rate, a model that predicts 'no churn' for every customer achieves <strong>96% accuracy</strong> while providing zero actionable value. This is the classic trap of evaluating classifiers on accuracy under severe class imbalance.</p><p class="ans-p">Instead, track <strong>PR-AUC</strong> (which focuses on the minority class), <strong>recall at a fixed campaign capacity</strong> (e.g., recall@5%—what fraction of churners are in the top 5% scored), and <strong>F1 for the churn class</strong>. These metrics reveal whether the model actually identifies customers worth retaining.</p><p class="ans-p">Optimize the decision threshold based on the retention campaign's ROI: compare the cost of contacting a customer against the lifetime value saved by preventing churn. Report the confusion matrix at the operational threshold the marketing team will actually use, not at the default 0.5.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>96% accuracy achievable by predicting no churn for everyone.</li><li>Use PR-AUC, recall@k, and minority-class F1 instead of accuracy.</li><li>Optimize threshold for retention campaign ROI, not default 0.5.</li><li>Report confusion matrix at the operational contact threshold.</li><li>class_weight='balanced' or threshold tuning are first-line fixes.</li><li>Validate on recent cohorts with the same base rate as production.</li></ul><div class="ans-example"><strong>Example:</strong> If LogiFlow can afford to contact 10% of customers, choose the threshold that maximizes churn captured within that top-10% scored segment.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> At LogiFlow, define success as catching churners within budget—not as overall accuracy.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">In manufacturing, a fraud model at threshold 0.5 catches 60% fraud but has 40% false positive rate. Adjust threshold — how?</div>
+  <div class="ans-body"><div class="ans-overview">When a fraud model catches 60% of fraud at 40% false-positive rate, lowering the threshold trades more alerts for higher recall.</div><p class="ans-p">A fraud detection system catching 60% of fraud at 40% FPR means 40% of legitimate transactions are incorrectly flagged. Whether this is acceptable depends entirely on the <strong>cost asymmetry</strong> between missing fraud (false negative) and blocking legitimate activity (false positive).</p><p class="ans-p">If the cost of a missed fraud case far exceeds the cost of reviewing a false alarm, <strong>lowering the threshold</strong> increases recall—catching more fraud at the expense of more false positives. Plot a cost curve: <code>total_cost = FP × c_fp + FN × c_fn</code> across thresholds to find the cost-minimizing operating point.</p><p class="ans-p">Validate threshold changes on <strong>recent, stratified holdout data</strong> that reflects current fraud patterns. Fraud tactics evolve, so thresholds tuned on last year's data may not be optimal today. Monitor both recall and FPR weekly after deployment.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>60% recall at 40% FPR may or may not be acceptable—depends on costs.</li><li>Lower threshold → higher recall, higher FPR.</li><li>Use a cost matrix to find the optimal operating point.</li><li>FN cost >> FP cost typically justifies a lower threshold.</li><li>Validate on recent stratified data, not stale training sets.</li><li>Monitor recall and FPR continuously post-deployment.</li></ul><div class="ans-example"><strong>Example:</strong> If each missed fraud costs $500 and each false alarm costs $2, the cost-optimal threshold may target 85% recall at 20% FPR rather than the current 60%/40% point.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Frame threshold decisions as cost optimization, not as chasing the highest recall or lowest FPR alone.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">Logistic model shows AUC 0.88 but calibration plot curves away from diagonal. What does this mean operationally?</div>
+  <div class="ans-body"><div class="ans-overview">AUC of 0.88 with poor calibration means the model ranks well but its absolute probabilities cannot be trusted for decisions.</div><p class="ans-p">An AUC of 0.88 indicates strong <strong>discrimination</strong>—the model reliably ranks positive cases above negative ones. However, if calibration is poor, a predicted probability of 0.80 might actually correspond to a 50% true event rate. Ranking and calibration are independent properties.</p><p class="ans-p">This distinction matters when probabilities drive actions: setting insurance premiums, allocating fraud investigation resources, or triggering automated decisions at fixed probability cutoffs. Good AUC alone is insufficient for these use cases.</p><p class="ans-p">Apply <strong>Platt scaling</strong> or <strong>isotonic regression</strong> on a held-out validation set to recalibrate. In scikit-learn, wrap the model in <code>CalibratedClassifierCV</code>. Monitor calibration drift in production using reliability diagrams and Brier score, and recalibrate after each retraining cycle.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>AUC measures ranking; calibration measures probability accuracy.</li><li>High AUC + poor calibration = trustworthy order, untrustworthy magnitudes.</li><li>Recalibrate with Platt scaling or isotonic regression on validation data.</li><li>Essential when probabilities set prices, limits, or automated actions.</li><li>Monitor calibration drift alongside AUC in production.</li><li>Recalibrate after every model retrain or population shift.</li></ul><div class="ans-example"><strong>Example:</strong> Predicted probabilities cluster at 0.6–0.7 but only 40% of those cases are actually positive—isotonic regression remaps scores so 0.6 predictions truly mean ~60%.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Recalibrate before using model probabilities for pricing or automated threshold decisions.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">Two features are highly correlated (income and credit limit). Coefficients flip sign when both included. Explain.</div>
+  <div class="ans-body"><div class="ans-overview">Highly correlated income and credit limit predictors cause coefficient instability when both are included in the same model.</div><p class="ans-p">Income and credit limit typically correlate strongly (r > 0.8) because lenders set limits based on income. Including both in logistic regression causes <strong>multicollinearity</strong>: coefficient estimates become unstable, standard errors inflate, and signs may flip in ways that contradict business intuition.</p><p class="ans-p">The model's <strong>predictions</strong> may remain accurate even when individual coefficients are unreliable—a phenomenon called the suppression effect. Reporting 'credit limit increases default risk' based on a flipped coefficient would be misleading even if overall AUC is strong.</p><p class="ans-p">Check <strong>VIF scores</strong> for both variables. Remedies: drop one variable, create a composite feature (e.g., credit utilization = balance/limit), apply Ridge regularization to stabilize estimates, or use SHAP values for individual prediction explanations instead of raw coefficients.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Correlated income and credit limit inflate coefficient variance.</li><li>Sign flips (suppression effect) make individual coefficients unreliable.</li><li>Overall model AUC may still be good despite unstable coefficients.</li><li>Check VIF; values above 5–10 indicate problematic collinearity.</li><li>Ridge regularization or dropping one feature stabilizes estimates.</li><li>Use SHAP for individual explanations when coefficients are unstable.</li></ul><div class="ans-example"><strong>Example:</strong> Bivariate analysis shows income reduces default risk, but the multivariate coefficient is positive once credit limit is added—report the combined 'borrowing capacity' effect instead.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> When predictors are correlated, explain predictions with SHAP or grouped features—not raw coefficients.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">You need to explain to the team why a customer with probability 0.73 was declined. Walk through interpretation.</div>
+  <div class="ans-body"><div class="ans-overview">Explain to the team that a predicted probability of 0.73 means a 73% estimated chance of the positive outcome given current features.</div><p class="ans-p">When presenting results to the team, translate the model output into plain language: <strong>P = 0.73</strong> means that among customers with a similar profile (same feature values), approximately 73 out of 100 would be expected to experience the positive outcome. It is an estimate based on historical patterns, not a guarantee.</p><p class="ans-p">Walk through the <strong>top contributing features</strong> and their direction: which factors pushed the score up and which pulled it down. Compare this customer's score to the population average (e.g., 'the typical customer scores 0.35, so this case is well above average'). Use SHAP or coefficient-based contributions for transparency.</p><p class="ans-p">Emphasize that the model shows <strong>association, not causation</strong>. A high score does not mean changing one feature will change the outcome—especially when correlated variables are involved. This framing builds trust and prevents misinterpretation by non-technical stakeholders.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>0.73 = estimated 73% chance among similar cases in historical data.</li><li>Walk through top features and their directional impact.</li><li>Compare to population average for context.</li><li>Association, not causation—avoid implying intervention effects.</li><li>Use SHAP or coefficient contributions for individual explanations.</li><li>Frame as decision support, not deterministic prediction.</li></ul><div class="ans-example"><strong>Example:</strong> Tell the practitioner: 'This applicant scores 0.73 vs a portfolio average of 0.31, driven mainly by high debt ratio and recent delinquencies—not by a single factor.'</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Give context (vs average), drivers (top features), and caveats (association not causation).</div></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">Training data is 2019–2021; 2022 policy changed. How might logistic coefficients become unreliable?</div>
+  <div class="ans-body"><div class="ans-overview">Training on 2019–2021 data while a major policy change occurred in 2022 causes concept drift that degrades model performance.</div><p class="ans-p">A model trained on pre-2022 data learns patterns from a <strong>different data-generating process</strong> than the one operating today. Policy changes—new underwriting rules, regulatory shifts, or product launches—alter the relationship between features and outcomes, making historical coefficients stale.</p><p class="ans-p">Signs of concept drift include stable AUC on old test data but declining precision or recall on current period data, shifting coefficient magnitudes over time, and changing feature importance rankings. The model may still rank reasonably but make systematically wrong probability estimates.</p><p class="ans-p">Remedies: <strong>retrain on post-policy data</strong> as soon as sufficient labels accumulate, add a <strong>policy-era indicator feature</strong> to let the model learn different intercepts per period, and validate exclusively on current-period holdout data. Monitor coefficient stability and KPI drift on a weekly dashboard.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>2019–2021 training data reflects pre-policy relationships.</li><li>Concept drift: P(y|x) changes even if P(x) stays the same.</li><li>Retrain on post-policy data when enough labels are available.</li><li>Add era/policy indicator as a feature during transition.</li><li>Validate only on current-period holdout—not old test sets.</li><li>Monitor coefficient stability and KPI drift over time.</li></ul><div class="ans-example"><strong>Example:</strong> After a 2022 tightening of approval criteria, a pre-policy model over-predicts approvals by 15 percentage points until retrained on six months of post-policy data.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> After major policy changes, treat old models as suspect until retrained and validated on current data.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">SMOTE was applied to balance classes. Validation AUC jumped but production performance dropped. Diagnose.</div>
+  <div class="ans-body"><div class="ans-overview">Applying SMOTE to the full dataset before train/test split causes data leakage and produces optimistically biased validation metrics.</div><p class="ans-p">SMOTE (Synthetic Minority Over-sampling Technique) generates synthetic minority-class samples by interpolating between existing neighbors. When applied <strong>before splitting</strong>, synthetic samples derived from training points can leak information into the validation and test sets, inflating reported performance.</p><p class="ans-p">The validation metrics look good, but production performance drops because the model was evaluated on data that partially overlaps with its training distribution. This is a subtle but common mistake in imbalanced classification pipelines.</p><p class="ans-p">Correct approach: embed SMOTE inside a <strong>cross-validation pipeline</strong> using imblearn's <code>Pipeline</code> so oversampling occurs only on training folds. Compare SMOTE against simpler alternatives like <code>class_weight='balanced'</code> on the same CV framework. If production performance is significantly worse than CV, SMOTE overfitting to synthetic patterns is a likely cause.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>SMOTE before split leaks synthetic samples into validation/test.</li><li>Causes optimistically biased CV and holdout metrics.</li><li>Apply SMOTE only inside training folds via Pipeline + CV.</li><li>Compare against class_weight='balanced' as a simpler baseline.</li><li>Production drop vs CV suggests synthetic overfitting.</li><li>Document preprocessing order in the model card.</li></ul><div class="ans-example"><strong>Example:</strong> CV F1 of 0.72 with pre-split SMOTE drops to 0.51 in production; moving SMOTE inside the training pipeline aligns CV (0.53) with live performance.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Never oversample before splitting—keep SMOTE strictly inside the training portion of your pipeline.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">A hospital wants readmission risk scores interpretable for clinicians. Why logistic over black-box?</div>
+  <div class="ans-body"><div class="ans-overview">Logistic regression is preferred in manufacturing healthcare settings because clinicians and regulators require interpretable, auditable models.</div><p class="ans-p">In manufacturing healthcare applications, model decisions often require human oversight, regulatory approval, and clear documentation. Logistic regression provides <strong>coefficient-based explanations</strong> that clinicians can review: 'Patients with eGFR below 30 have 3.2× the odds of readmission.' This transparency is difficult to achieve with black-box models.</p><p class="ans-p">Regulatory bodies (FDA for SaMD, EU MDR) favor models where the relationship between inputs and outputs can be inspected and justified. Logistic regression coefficients can be audited, versioned, and compared across retraining cycles. Some implementations support <strong>monotonic constraints</strong> (e.g., higher blood pressure must not decrease predicted risk).</p><p class="ans-p">in this scenario, emphasize that while gradient-boosted trees may achieve slightly higher AUC, the interpretability advantage of logistic regression often outweighs marginal accuracy gains—especially when the model informs clinical workflows, not just backend ranking.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Clinicians need coefficient-based, reviewable explanations.</li><li>Regulatory approval easier with transparent, auditable models.</li><li>Coefficients can be versioned and compared across retraining.</li><li>Monotonic constraints enforce clinical plausibility.</li><li>SHAP on trees helps but lacks the direct coefficient audit trail.</li><li>Marginal AUC gains rarely justify black-box risk in clinical settings.</li></ul><div class="ans-example"><strong>Example:</strong> An FDA submission for a manufacturing readmission model includes coefficient tables showing each predictor's odds ratio with 95% confidence intervals—feasible with logistic regression, difficult with XGBoost.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> In manufacturing, prioritize interpretability and auditability over marginal AUC improvements.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Multinomial logistic for product category (5 classes): one category has 2% samples. Handling strategy?</div>
+  <div class="ans-body"><div class="ans-overview">A five-class product classification with one category at 2% frequency requires targeted strategies to avoid ignoring the rare class.</div><p class="ans-p">When one of five product categories represents only 2% of transactions, a multinomial logistic model may effectively <strong>ignore the rare class</strong>, assigning it near-zero probability regardless of features. Macro-averaged metrics will expose this failure even if micro-accuracy looks acceptable.</p><p class="ans-p">Mitigation options include <strong>class weights</strong> inversely proportional to frequency, <strong>collecting more data</strong> for the rare category (most effective long-term), or <strong>merging the rare class</strong> with its closest neighbor if business rules allow. Use stratified sampling in cross-validation to ensure every fold contains rare-class examples.</p><p class="ans-p">Report <strong>per-class precision and recall</strong>, not just overall accuracy. Consider hierarchical classification: first predict broad category groups, then fine-grained subcategories—this gives the rare class two chances to be captured correctly.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>2% class frequency leads to near-zero predictions for that class.</li><li>Use class weights or stratified CV to ensure representation.</li><li>Collect more data for the rare category when feasible.</li><li>Merge rare class with similar category if business allows.</li><li>Report per-class precision/recall, not just accuracy.</li><li>Hierarchical classification can improve rare-class capture.</li></ul><div class="ans-example"><strong>Example:</strong> A 'Luxury' category at 2% gets 0% recall with default training; class_weight='balanced' raises per-class recall to 45% at the cost of slightly lower macro-F1 on common categories.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> For rare classes, define success per-class—not as overall accuracy across all five categories.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">Regularized logistic sets 8 of 20 features to zero. Legal team needs all features documented. Your response?</div>
+  <div class="ans-body"><div class="ans-overview">When Lasso logistic regression zeros out eight features but legal requires all variables documented, use Ridge or report both models.</div><p class="ans-p">L1 regularization performs <strong>embedded feature selection</strong> by driving irrelevant coefficients to exactly zero. While statistically appealing, this creates a compliance problem when legal or regulatory requirements mandate that every input variable appear in the final model documentation.</p><p class="ans-p">Ridge (L2) regularization keeps all features in the model with shrunk coefficients—nothing is zeroed out. This satisfies documentation requirements while still controlling overfitting. Alternatively, report <strong>both models</strong>: the Lasso model for operational deployment (if allowed) and the full Ridge model for regulatory filing.</p><p class="ans-p">Supplement with <strong>permutation importance</strong> or bootstrap confidence intervals to document each feature's contribution, even when coefficients are small. This gives legal teams evidence that excluded features were statistically insignificant without removing them from the documented model.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Lasso zeros coefficients—conflicts with full documentation requirements.</li><li>Ridge keeps all features with shrunk, non-zero coefficients.</li><li>Report both Lasso (performance) and Ridge (compliance) if needed.</li><li>Permutation importance validates feature relevance objectively.</li><li>Document why Lasso excluded features (near-zero coefficient).</li><li>Legal review should happen before feature selection, not after.</li></ul><div class="ans-example"><strong>Example:</strong> Lasso removes 8 of 25 features and improves CV AUC by 0.01; Ridge with all 25 features matches within 0.005 AUC and satisfies the compliance filing requirement.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> When legal requires all features documented, prefer Ridge—or maintain parallel Lasso and full models.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">ROC curves for two models cross. Model A higher AUC, Model B better at low FPR. Which deploy for manufacturing fraud?</div>
+  <div class="ans-body"><div class="ans-overview">When ROC curves cross, the better model depends on the operating point required in manufacturing fraud detection.</div><p class="ans-p">Crossing ROC curves mean neither model dominates at all thresholds—Model A is better at low FPR (left side of the curve) while Model B is better at high recall (upper portion). Choosing the wrong model based on overall AUC alone can lead to costly mistakes.</p><p class="ans-p">In manufacturing fraud detection, the critical region is typically the <strong>low FPR range</strong> (left side of the ROC curve), because blocking too many legitimate transactions damages customer experience and revenue. Select the model that achieves higher recall at your maximum acceptable FPR.</p><p class="ans-p">Compare <strong>precision at fixed recall</strong> (e.g., precision at 90% recall) and use a <strong>cost-sensitive evaluation</strong> that weights false negatives (missed fraud) against false positives (blocked transactions). The cost-optimal model at your operating point may differ from the AUC winner.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Crossing ROC curves: no model dominates at all thresholds.</li><li>In manufacturing fraud, prioritize performance at low FPR (left of ROC).</li><li>Compare precision at fixed recall, not just overall AUC.</li><li>Use cost-sensitive evaluation with business-specific FN/FP costs.</li><li>The AUC winner may not be the best at your operating point.</li><li>Validate operating-point comparison on recent holdout data.</li></ul><div class="ans-example"><strong>Example:</strong> Model X has higher AUC (0.91 vs 0.89) but Model Y catches 15% more fraud at 5% FPR—Model Y is preferred for manufacturing fraud at that operating point.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> For manufacturing fraud, pick the model that wins at your actual FPR budget—not the one with highest AUC.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">Batch scoring 10M rows nightly — any concerns with logistic regression at scale?</div>
+  <div class="ans-body"><div class="ans-overview">Logistic regression scales efficiently for batch scoring millions of rows at LogiFlow, with compute linear in feature count.</div><p class="ans-p">Once coefficients are trained, scoring new observations is a simple matrix multiplication followed by a sigmoid: <code>p = σ(X · β + β₀)</code>. This operation is <strong>O(n × p)</strong> for n rows and p features—highly efficient and embarrassingly parallel.</p><p class="ans-p">For LogiFlow scoring 10 million customers nightly, logistic regression completes in minutes on modern hardware using optimized libraries (NumPy, Spark MLlib, or vectorized pandas). The bottleneck is often <strong>feature engineering</strong> (computing rolling averages, aggregations, joins) rather than the model inference itself.</p><p class="ans-p">Best practices: precompute and cache engineered features in a feature store, use batch matrix operations instead of row-by-row scoring, and consider model serialization (ONNX, pickle) for consistent production deployment. GPU acceleration is rarely needed for logistic regression inference.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Scoring is matrix multiply + sigmoid—O(n × p), highly parallelizable.</li><li>10M rows score in minutes with optimized linear algebra libraries.</li><li>Feature engineering often dominates scoring time, not the model.</li><li>Cache engineered features in a feature store for reuse.</li><li>Use Spark MLlib or batch NumPy for large-scale scoring.</li><li>GPU acceleration is unnecessary for inference at this scale.</li></ul><div class="ans-example"><strong>Example:</strong> LogiFlow scores 10M accounts in 4 minutes on Spark MLlib; feature computation from raw transaction logs takes 45 minutes—optimize the pipeline, not the model.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> At LogiFlow, invest in feature pipeline efficiency—the logistic model itself is rarely the bottleneck.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">Probability outputs cluster around 0.48–0.52 only. What data or modeling issue might cause this?</div>
+  <div class="ans-body"><div class="ans-overview">Predicted probabilities clustered tightly around 0.48–0.52 indicate weak predictive features or a model near random performance.</div><p class="ans-p">When most predictions fall in a narrow band near 0.5, the model is essentially saying <strong>'I am uncertain'</strong> for nearly every observation. This usually means the features carry little signal for the target, the model is miscalibrated, or there is a bug in the scoring pipeline.</p><p class="ans-p">First, verify <strong>no data leakage</strong> was lost during deployment (missing features, wrong preprocessing, label encoding mismatch). Then assess feature quality: check individual feature AUCs, correlation with the target, and whether domain-relevant predictors are missing from the model.</p><p class="ans-p">If AUC is near 0.5 despite correct pipeline, the features may genuinely lack predictive power for this target. Consider richer feature engineering, external data sources, or—if justified by CV gains—non-linear models. Be honest with stakeholders that the current feature set may not support reliable prediction.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Probabilities near 0.5 for most rows = weak or absent signal.</li><li>Check for scoring pipeline bugs and preprocessing mismatches.</li><li>Verify no label leakage inflated training metrics.</li><li>Assess individual feature predictive power (univariate AUC).</li><li>AUC near 0.5 confirms the model is barely better than random.</li><li>Richer features or non-linear models may help if justified by CV.</li></ul><div class="ans-example"><strong>Example:</strong> All 50,000 scored customers fall between 0.48 and 0.52, yet training AUC was 0.82—a missing StandardScaler in production caused the discrepancy.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Tight probability clustering near 0.5 is a red flag—audit the pipeline before trusting the model.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">DataPulse wants dynamic threshold by customer segment. How implement without retraining separate models?</div>
+  <div class="ans-body"><div class="ans-overview">LogiFlow can use a single trained model with segment-specific thresholds tuned from validation PR curves for each customer segment.</div><p class="ans-p">Rather than training separate models for each segment at LogiFlow, a common and data-efficient approach is to train <strong>one global model</strong> and apply <strong>segment-specific thresholds</strong> derived from validation precision-recall curves. Different segments (e.g., enterprise vs retail, region, product line) may have different base rates and cost structures.</p><p class="ans-p">On the validation set, compute the optimal threshold per segment that maximizes the relevant KPI (recall at fixed precision, or cost-weighted metric). Store the threshold map in a <strong>configuration file</strong> that the scoring service reads at runtime. This avoids the data fragmentation problem of training separate models on small segment subsets.</p><p class="ans-p">Monitor <strong>per-segment performance separately</strong> in production dashboards. If a segment's performance degrades significantly, it may eventually warrant its own model—but only when sufficient segment-specific data exists.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>One model + segment-specific thresholds is data-efficient.</li><li>Tune thresholds per segment on validation PR curves.</li><li>Store threshold map in production config, not hard-coded.</li><li>Avoid separate models per segment unless data is sufficient.</li><li>Monitor per-segment precision/recall in production dashboards.</li><li>Different segments may need different KPI targets (recall vs precision).</li></ul><div class="ans-example"><strong>Example:</strong> LogiFlow uses threshold 0.35 for high-value enterprise accounts (prioritize recall) and 0.55 for retail accounts (prioritize precision)—same model, different configs.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> At LogiFlow, segment-specific thresholds extract more value from one model than fragmenting data into many.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Logistic Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">After deployment, precision drops but recall stable. List three monitoring checks for logistic model.</div>
+  <div class="ans-body"><div class="ans-overview">When precision drops but recall stays stable after deployment, investigate base rate shifts, feature drift, and pipeline mismatches.</div><p class="ans-p">Stable recall with declining precision means the model is finding roughly the same fraction of positives, but <strong>more of its positive predictions are wrong</strong>. This pattern often indicates that the positive <strong>base rate has decreased</strong> in production—the model was calibrated for a higher event rate and now over-predicts positives.</p><p class="ans-p">Other causes include <strong>feature drift</strong> in key predictors (distribution shift in input variables), changes in the population being scored (new customer segments entering the funnel), or a <strong>scoring pipeline mismatch</strong> where production preprocessing differs from training (missing scaling, wrong encoding).</p><p class="ans-p">Diagnose by comparing production feature distributions to training baselines (Population Stability Index), checking the actual positive rate vs predicted rate, and auditing the scoring pipeline end-to-end. Set up a <strong>weekly KPI dashboard</strong> with automated retrain triggers when precision or calibration crosses alert thresholds.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Precision drop + stable recall → likely base rate decrease or feature drift.</li><li>Compare production positive rate to training base rate.</li><li>Check feature distributions with PSI or KS tests.</li><li>Audit scoring pipeline for preprocessing mismatches.</li><li>Population changes (new segments) can shift precision.</li><li>Automate retrain triggers on weekly KPI dashboards.</li></ul><div class="ans-example"><strong>Example:</strong> Training base rate was 8% fraud; production drops to 3% after a security upgrade—precision falls from 0.65 to 0.30 at the same threshold while recall holds at 0.70.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Precision drops with stable recall usually mean the world changed—retrain or recalibrate, don't just retune the threshold.</div></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>

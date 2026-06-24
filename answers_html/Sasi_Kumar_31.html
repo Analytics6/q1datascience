@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — Agglomerative Clustering</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>Agglomerative Clustering</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">Agglomerative Clustering — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 220" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="120" cy="180" r="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <circle cx="160" cy="180" r="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <circle cx="200" cy="180" r="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <circle cx="240" cy="180" r="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <line x1="120" y1="168" x2="140" y2="130" stroke="#64748b" stroke-width="2"/>
+  <line x1="160" y1="168" x2="140" y2="130" stroke="#64748b" stroke-width="2"/>
+  <line x1="200" y1="168" x2="220" y2="130" stroke="#64748b" stroke-width="2"/>
+  <line x1="240" y1="168" x2="220" y2="130" stroke="#64748b" stroke-width="2"/>
+  <circle cx="140" cy="120" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <circle cx="220" cy="120" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <line x1="140" y1="106" x2="180" y2="60" stroke="#64748b" stroke-width="2"/>
+  <line x1="220" y1="106" x2="180" y2="60" stroke="#64748b" stroke-width="2"/>
+  <circle cx="180" cy="50" r="16" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="320" y="80" font-size="14" fill="#1e40af" font-weight="bold">Bottom-Up Merging</text>
+  <text x="320" y="105" font-size="12" fill="#475569">1. Each point = its own cluster</text>
+  <text x="320" y="125" font-size="12" fill="#475569">2. Merge closest pair (linkage)</text>
+  <text x="320" y="145" font-size="12" fill="#475569">3. Repeat until one cluster</text>
+  <text x="320" y="175" font-size="12" fill="#475569">4. Cut dendrogram → choose K</text>
+  <rect x="500" y="60" width="180" height="100" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="590" y="90" text-anchor="middle" font-size="12" fill="#92400e" font-weight="bold">Linkage Methods</text>
+  <text x="590" y="112" text-anchor="middle" font-size="11" fill="#78350f">Single | Complete</text>
+  <text x="590" y="132" text-anchor="middle" font-size="11" fill="#78350f">Average | Ward</text>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>Ward: minimize Δ within-cluster variance</li><li>Cophenetic correlation measures dendrogram fidelity</li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Agglomerative Clustering</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">What is agglomerative (hierarchical) clustering?</div>
+  <div class="ans-body"><div class="ans-overview">Agglomerative clustering is a bottom-up hierarchical method that iteratively merges the closest clusters until all points belong to one group.</div><p class="ans-p">Agglomerative (hierarchical) clustering starts with each observation as its own singleton cluster, then repeatedly merges the two clusters that are closest according to a chosen linkage rule. After exactly <code>n − 1</code> merge steps, every point sits in a single cluster. The full merge history is captured in a dendrogram, which makes this approach especially useful when you want to explore structure at multiple granularities without committing to K upfront.</p><p class="ans-p">Unlike partition methods such as K-Means, agglomerative clustering does not require you to specify the number of clusters before running the algorithm. You can cut the dendrogram at different heights to obtain 2, 5, or 10 clusters and compare profiles. This flexibility is valuable in marketing segmentation, taxonomy building, and any domain where stakeholders want to see how groups nest inside one another.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Bottom-up strategy: start with n clusters, end with 1</li><li>Produces a dendrogram showing every merge step and linkage distance</li><li>No preset K required — cluster count chosen after the tree is built</li><li>Works well on small to medium datasets where hierarchy is meaningful</li><li>Implemented in sklearn via <code>AgglomerativeClustering</code> and scipy via <code>linkage()</code></li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Agglomerative clustering trades scalability for a complete, interpretable hierarchy that supports exploratory analysis.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">Explain agglomerative vs divisive hierarchical clustering.</div>
+  <div class="ans-body"><div class="ans-overview">Agglomerative clustering merges clusters bottom-up; divisive clustering splits them top-down — agglomerative is far more common in practice.</div><p class="ans-p">Divisive (top-down) hierarchical clustering begins with all points in one cluster and recursively splits the least cohesive group until each point is isolated. While conceptually symmetric to agglomerative methods, divisive approaches are computationally expensive because each split requires evaluating many possible partitions across the full dataset.</p><p class="ans-p">Agglomerative clustering performs <code>n − 1</code> pairwise merges using efficient linkage updates, which is why libraries like scikit-learn implement agglomerative rather than divisive variants. For most business applications — customer segmentation, product grouping, document clustering — the bottom-up dendrogram provides the same hierarchical insight at a fraction of the cost.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Agglomerative: merge closest pairs; divisive: split largest cluster</li><li>Divisive cost grows quickly and rarely scales beyond moderate n</li><li>sklearn <code>AgglomerativeClustering</code> uses agglomerative linkage only</li><li>Both produce dendrograms, but agglomerative is the standard production choice</li><li>Choose divisive only when top-down splits match domain logic (rare)</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">What linkage methods exist (single, complete, average, Ward)?</div>
+  <div class="ans-body"><div class="ans-overview">Linkage methods define how distance between two clusters is measured — single, complete, average, and Ward are the four most important choices.</div><div class="ans-formula">Single: d(A,B) = min<sub>a∈A, b∈B</sub> ‖a − b‖ &nbsp;|&nbsp; Complete: d(A,B) = max<sub>a∈A, b∈B</sub> ‖a − b‖</div><p class="ans-p"><strong>Single linkage</strong> uses the minimum distance between any point in cluster A and any point in cluster B. It tends to produce elongated, chain-like clusters and is sensitive to noise bridges between true groups. <strong>Complete linkage</strong> uses the maximum pairwise distance, favoring compact clusters of similar diameter.</p><p class="ans-p"><strong>Average linkage</strong> averages all pairwise distances between members of two clusters, offering a compromise between single and complete. <strong>Ward linkage</strong> merges the pair that causes the smallest increase in total within-cluster variance and is the default choice for numeric Euclidean data in many workflows.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Single: min distance — prone to chaining along thin bridges</li><li>Complete: max distance — compact, equal-diameter clusters</li><li>Average: mean pairwise distance — moderate chaining risk</li><li>Ward: minimizes variance increase — best for spherical, similar-variance blobs</li><li>Linkage choice strongly affects dendrogram shape and final segment profiles</li><li>Match linkage to expected cluster geometry and data type</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">How does Ward&#x27;s linkage minimize variance increase?</div>
+  <div class="ans-body"><div class="ans-overview">Ward's linkage merges the cluster pair that minimizes the increase in total within-cluster sum of squared errors at each step.</div><p class="ans-p">At every merge, Ward's method evaluates all candidate pairs and selects the two clusters whose fusion adds the least additional within-cluster variance. This objective is closely related to K-Means: both seek compact, roughly spherical groups with similar spread. Ward linkage therefore often produces clusterings that resemble K-Means results but embedded inside a full hierarchical tree.</p><p class="ans-p">Ward linkage assumes Euclidean distance and works best when features are scaled so that each dimension contributes fairly. It is less appropriate for arbitrary dissimilarity matrices or categorical-only data unless you first construct a meaningful numeric representation. When clusters differ widely in variance, average linkage may sometimes produce more balanced merges.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Minimizes Δ within-cluster variance at each merge step</li><li>Prefers compact, roughly spherical clusters of similar size</li><li>Requires Euclidean distance — use with scaled numeric features</li><li>Often aligns with K-Means segment shapes on the same data</li><li>Default linkage for many sklearn and scipy hierarchical workflows</li><li>Poor choice when clusters are elongated or density varies sharply</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">What is a dendrogram and how read it?</div>
+  <div class="ans-body"><div class="ans-overview">A dendrogram is a tree diagram that records merge order and linkage distance at every step of hierarchical clustering.</div><p class="ans-p">The y-axis of a dendrogram shows the linkage distance (or dissimilarity) at which two sub-clusters were merged. Leaves at the bottom represent individual observations; internal nodes represent merged groups. The height at which branches join tells you how similar those groups were — low merges mean very similar clusters, while high merges indicate distant groups that only combined late in the process.</p><p class="ans-p">To obtain K clusters, draw a horizontal cut line at a chosen height: every branch below the cut becomes its own cluster. Reading a dendrogram helps you spot natural breaks (long vertical gaps between merge levels) and understand nested structure — for example, whether three marketing segments further subdivide into seven micro-segments.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Y-axis = linkage distance at merge; X-axis = observations or sub-trees</li><li>Horizontal cut at height h yields a specific number of clusters</li><li>Long vertical branches suggest stable, well-separated groups</li><li>Useful for communicating hierarchy to non-technical stakeholders</li><li>Build with scipy <code>dendrogram(linkage_matrix)</code> after <code>linkage()</code></li><li>Truncated dendrograms help when n is large</li></ul><div class="ans-example"><strong>Example:</strong> If branches at heights 2–4 merge tightly but the next merge jumps to height 15, cutting near 5–8 may yield a natural number of clusters.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">How choose number of clusters from a dendrogram?</div>
+  <div class="ans-body"><div class="ans-overview">Choose the number of clusters by cutting the dendrogram where merge distances jump sharply, then validate with internal metrics and domain needs.</div><p class="ans-p">The elbow-like pattern in a dendrogram appears when successive merges occur at similar low distances, then a large gap precedes the next merge — indicating that two previously separate macro-groups are finally joining. Cutting just below that gap often yields a statistically reasonable K. Silhouette score, Calinski-Harabasz index, or Davies-Bouldin index computed on the resulting flat clustering can confirm cohesion and separation.</p><p class="ans-p">Statistics alone rarely dictate the final K. Business constraints — three pricing tiers, six campaign slots, regulatory reporting buckets — may override the dendrogram's suggestion. A sound workflow presents 2–3 cut heights with cluster profiles and lets stakeholders choose based on actionability, not aesthetics alone.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Look for large jumps in merge height on the dendrogram</li><li>Validate cuts with silhouette or Calinski-Harabasz scores</li><li>Compare multiple K values via cluster profile tables</li><li>Document why a business-driven K differs from a statistical optimum</li><li>Re-cut the same tree for different granularities without re-running the algorithm</li><li>Avoid over-segmentation when clusters become too small to target</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">What is the complexity of agglomerative clustering?</div>
+  <div class="ans-body"><div class="ans-overview">Naive agglomerative clustering requires O(n²) memory and roughly O(n² log n) time, making it expensive for large datasets.</div><p class="ans-p">Standard implementations store the full pairwise distance matrix, which consumes <code>O(n²)</code> memory and dominates runtime for n beyond a few thousand points. Each of the <code>n − 1</code> merge steps must search for the minimum inter-cluster distance, though efficient linkage update formulas (Lance–Williams) avoid recomputing all pairwise distances from scratch.</p><p class="ans-p">For n greater than roughly 10,000, full hierarchical clustering becomes impractical on typical hardware. Alternatives include K-Means or Mini-batch K-Means for flat partitions, BIRCH for scalable hierarchical summaries, or sampling a subset for dendrogram exploration then assigning remaining points to nearest cluster centroids.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Distance matrix storage: <code>O(n²)</code> memory</li><li>Typical runtime: <code>O(n² log n)</code> for naive implementations</li><li>sklearn practical limit often cited around 10k–20k points</li><li>Use K-Means, BIRCH, or sampling for larger n</li><li>Approximate nearest-neighbor graphs can accelerate some variants</li><li>Profile memory before running on full customer or SKU datasets</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">Compare agglomerative to K-Means (pros/cons).</div>
+  <div class="ans-body"><div class="ans-overview">Agglomerative clustering excels at hierarchy exploration on small data; K-Means scales better when K is known and clusters are spherical.</div><p class="ans-p">Agglomerative methods produce a full dendrogram, require no upfront K, and provide an audit trail of every merge — advantages for interpretability and stakeholder presentations. However, their quadratic cost limits scalability, and linkage choices can produce chaining or sensitivity to outliers depending on the method.</p><p class="ans-p">K-Means partitions data into exactly K groups by minimizing within-cluster inertia, runs in roughly <code>O(n · K · i)</code> per iteration, and handles hundreds of thousands of points with Mini-batch variants. It assumes spherical, similar-variance clusters and needs K specified in advance. Many teams use hierarchical clustering on a sample to choose K, then apply K-Means at scale on the full dataset.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Agglomerative: dendrogram, flexible K, <code>O(n²)</code> cost</li><li>K-Means: fixed K, faster, better for large n</li><li>Agglomerative better for small n and merge audit trails</li><li>K-Means better for production scoring at scale</li><li>Hybrid: hierarchical on sample → choose K → K-Means on full data</li><li>Neither handles arbitrary non-convex shapes without preprocessing</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">Does agglomerative clustering require specifying K upfront?</div>
+  <div class="ans-body"><div class="ans-overview">Agglomerative clustering does not require specifying K before running — the number of clusters is chosen afterward by cutting the dendrogram.</div><p class="ans-p">This post-hoc flexibility is one of the main reasons to choose hierarchical clustering over K-Means. You run the algorithm once, obtain the complete merge tree, and then experiment with different cut heights to produce 3, 5, or 8 flat clusterings without retraining. Each cut is instant once the linkage matrix exists.</p><p class="ans-p">The trade-off is that you still must eventually choose K for any downstream action — campaigns, pricing tiers, or reports all need a fixed segment count. The dendrogram makes that decision informed rather than arbitrary, but it does not eliminate the need for domain judgment.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Full hierarchy computed in a single run</li><li>Cut dendrogram at different heights for multiple K values</li><li>No need to re-cluster when exploring granularities</li><li>Final K still required for operational deployment</li><li>Compare cluster profiles across cuts before committing</li><li>Document chosen cut height and rationale for reproducibility</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">How does linkage choice affect cluster shape sensitivity?</div>
+  <div class="ans-body"><div class="ans-overview">Linkage choice directly controls cluster shape sensitivity — single linkage stretches along chains, complete and Ward favor compact groups.</div><p class="ans-p">Single linkage merges clusters when any two points are close, so a single bridge outlier can connect two dense blobs into one elongated super-cluster. Complete linkage demands that all points across clusters be reasonably close before merging, producing tighter, more equal-diameter groups. Ward linkage adds a variance objective that penalizes merges producing wide internal spread.</p><p class="ans-p">When you expect fraud rings (compact, dense groups), complete or Ward linkage is usually safer. When you intentionally want to trace connected components along a similarity graph — such as supply-chain links — single linkage may be appropriate, though graph-specific algorithms are often better suited.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Single linkage → elongated, chain-sensitive clusters</li><li>Complete linkage → compact clusters, outlier-resistant merges</li><li>Ward → variance-minimizing, spherical preference</li><li>Average linkage → middle ground, less chaining than single</li><li>Visualize dendrogram and 2D scatter to validate shape assumptions</li><li>Wrong linkage can merge distinct demographic or product groups</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">What is the chaining problem in single linkage?</div>
+  <div class="ans-body"><div class="ans-overview">The chaining problem in single linkage occurs when clusters merge along a chain of close points rather than capturing dense, separated groups.</div><p class="ans-p">Imagine three dense blobs connected by a thin string of intermediate points. Single linkage sees the minimum cross-cluster distance, which is always small along the string, and merges all three blobs into one snake-like cluster. The resulting segmentation fails to reflect the true group structure and is highly sensitive to noise points sitting between genuine clusters.</p><p class="ans-p">Complete linkage, average linkage, and Ward's method resist chaining because they consider broader inter-cluster separation. If your dendrogram shows long, thin branches under single linkage, switch linkage, remove bridge outliers, or preprocess with density-based filtering before clustering.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Chaining = sequential merges along thin point bridges</li><li>Single linkage is most vulnerable; complete and Ward are not</li><li>Bridge outliers between true clusters cause false merges</li><li>Inspect dendrogram for long horizontal chains at low height</li><li>Remove or down-weight outliers before single linkage</li><li>Consider DBSCAN to identify noise before hierarchical clustering</li></ul><div class="ans-example"><strong>Example:</strong> Two product categories linked by one mislabeled SKU can chain entire catalogs together under single linkage.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">Can agglomerative clustering scale to millions of points?</div>
+  <div class="ans-body"><div class="ans-overview">Full agglomerative clustering on millions of points is generally infeasible — use scalable alternatives or two-stage approaches.</div><p class="ans-p">Storing and updating a million-by-million distance matrix exceeds practical memory and runtime on standard machines. Even optimized implementations struggle beyond tens of thousands of points. For web-scale customer bases or SKU catalogs, flat clustering methods or approximate hierarchical summaries are required.</p><p class="ans-p">Practical strategies include: (1) K-Means or Mini-batch K-Means on the full dataset; (2) BIRCH, which builds a CF-tree summary amenable to hierarchical clustering; (3) sample 2,000–5,000 representative points, build a dendrogram, choose K, then assign all remaining points to nearest centroids; (4) hierarchical clustering on K-Means centroids rather than raw points.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Millions of points: avoid full pairwise distance matrix</li><li>BIRCH and Mini-batch K-Means scale to large n</li><li>Sample → hierarchical → assign rest is a common two-step pattern</li><li>Cluster centroids from K-Means, then hierarchical on centroids</li><li>Approximate NN graphs for very large similarity-based clustering</li><li>Re-run full hierarchical periodically on samples for audit, not daily scoring</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">How handle mixed data types in hierarchical clustering?</div>
+  <div class="ans-body"><div class="ans-overview">Mixed data types require a unified dissimilarity measure — Gower distance with average linkage is a standard approach for hierarchical clustering.</div><p class="ans-p">Agglomerative clustering on raw mixed tables fails if you apply Euclidean distance to a blend of one-hot columns, label-encoded categories, and unscaled numerics. Gower distance computes feature-wise dissimilarities (numeric absolute difference, categorical mismatch indicators) and averages them into a single point-to-point score, producing a valid dissimilarity matrix for linkage.</p><p class="ans-p">Alternatives include separate preprocessing pipelines: one-hot encode categoricals and scale numerics (approximate), use K-Prototypes for mixed k-partition clustering, or build domain-specific dissimilarity matrices (e.g., product taxonomy edit distance). Always apply the same encoding and scaling in production that was used during clustering.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Gower distance handles numeric, categorical, and binary in one matrix</li><li>Pair with average or complete linkage on the Gower matrix</li><li>One-hot + Euclidean is an approximation, not ideal for nominal data</li><li>K-Prototypes alternative when flat mixed clustering suffices</li><li>Scale numerics; never treat arbitrary label codes as ordinal distances</li><li>Validate cluster profiles for business coherence after encoding</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">What evaluation methods apply to hierarchical clustering?</div>
+  <div class="ans-body"><div class="ans-overview">Hierarchical clustering evaluation uses internal indices on flat cuts, cophenetic correlation for dendrogram fidelity, and stability checks across resamples.</div><p class="ans-p">After cutting the dendrogram to K clusters, compute silhouette score (cohesion vs. nearest neighbor cluster), Calinski-Harabasz (between/within variance ratio), or Davies-Bouldin (compactness vs. separation). These require no ground-truth labels and help compare linkage methods or cut heights on the same dataset.</p><p class="ans-p">Cophenetic correlation measures how faithfully the dendrogram preserves original pairwise distances — high values (above 0.75–0.8) suggest the tree is a trustworthy summary. Bootstrap stability analysis (re-cluster resampled data, measure agreement via Adjusted Rand Index) reveals whether segments are robust or artifacts of a particular sample.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Silhouette, Calinski-Harabasz, Davies-Bouldin on cut clusters</li><li>Cophenetic correlation: dendrogram vs. original distances</li><li>Bootstrap stability via Adjusted Rand Index across resamples</li><li>Compare metrics across linkage methods before finalizing</li><li>External validation (ARI, NMI) when partial labels exist</li><li>Domain review of cluster profiles remains essential</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">What is cophenetic correlation coefficient?</div>
+  <div class="ans-body"><div class="ans-overview">The cophenetic correlation coefficient quantifies how well a dendrogram preserves the original pairwise distance structure of the data.</div><div class="ans-formula">cophenetic correlation = corr(d<sub>original</sub>(i,j), d<sub>cophenetic</sub>(i,j)) for all pairs i,j</div><p class="ans-p">For each pair of observations, compute the cophenetic distance — the merge height at which they first join in the dendrogram. Correlate these cophenetic distances with the original pairwise distances from your dissimilarity matrix. A coefficient near 1.0 means the tree accurately represents the data's geometry; values below 0.7 suggest the dendrogram may mislead when choosing cut heights.</p><p class="ans-p">Low cophenetic correlation signals that you should try a different linkage method, distance metric, or scaling strategy before trusting segment assignments. scipy provides <code>scipy.cluster.hierarchy.cophenet</code> to compute this alongside the linkage matrix.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Cophenetic distance = merge height where two points first combine</li><li>Correlation with original distances → cophenetic coefficient</li><li>Above 0.8: excellent dendrogram representation</li><li>0.7–0.8: acceptable; below 0.7: investigate alternatives</li><li>Computed via <code>cophenet(linkage, distance_matrix)</code></li><li>Compare across linkage methods to pick the most faithful tree</li></ul></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Agglomerative Clustering</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">EduTrack builds dendrogram for 500 products; single linkage creates long chains. Switch linkage?</div>
+  <div class="ans-body"><div class="ans-overview">SmartRetail's single linkage dendrogram chains 500 products into elongated groups — switch to Ward or complete linkage for compact segments.</div><p class="ans-p">When SmartRetail builds a product hierarchy using single linkage, closely related SKUs merge first, but tenuous cross-category links can chain entire catalogs into one snake-like cluster. This is the classic chaining problem: minimum-distance linkage follows the path of least resistance through bridge products rather than respecting dense category blobs.</p><p class="ans-p">Switching to <strong>Ward</strong> or <strong>complete linkage</strong> requires clusters to be compact before merging, producing tighter product families suitable for assortment planning. Re-run clustering with scaled features, compare dendrograms, and validate with silhouette scores on the flat cut used for merchandising.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Single linkage causes chaining across 500 SKUs</li><li>Ward or complete linkage favor compact product groups</li><li>StandardScale numeric features (price, margin, velocity) before Ward</li><li>Re-cut dendrogram after linkage change; compare silhouette at target K</li><li>Profile each cluster by category mix and revenue share</li><li>Document linkage choice for reproducible merchandising audits</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Replace single linkage with Ward or complete when product segments should be compact, not chained.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">Ward linkage on unscaled features dominated by revenue (millions) vs margin (%). Fix in this scenario.</div>
+  <div class="ans-body"><div class="ans-overview">Ward linkage on unscaled revenue (millions) vs. margin (percentages) distorts the project's clusters — apply StandardScaler before hierarchical clustering.</div><p class="ans-p">Ward's method minimizes variance increase in Euclidean space. When revenue spans millions and margin spans single-digit percentages, distance calculations are dominated by revenue differences — two products with similar margins but different revenue tiers appear far apart, while margin similarity is ignored.</p><p class="ans-p">the recommended approach is to fit a <strong>StandardScaler</strong> on training data (z-score each numeric feature), transform all features before <code>linkage()</code> or <code>AgglomerativeClustering</code>, and persist the scaler in the production profiling pipeline so new products are assigned consistently.</p><p class="ans-p">After scaling, re-run the dendrogram and compare cophenetic correlation before and after. Revenue-dominated clusters often split into margin-meaningful segments once features contribute equally to Ward's variance objective.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Unscaled revenue dominates Euclidean distance</li><li>StandardScaler (z-score) equalizes feature contribution</li><li>Fit scaler on training/reference data only — not test or production batches alone</li><li>Use sklearn Pipeline: StandardScaler → AgglomerativeClustering</li><li>Apply identical transform when assigning new products to clusters</li><li>Re-profile clusters after scaling — segment names may change</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">Dendrogram cut at height h gives 4 clusters; cut slightly higher gives 12. Business wants stable 6.</div>
+  <div class="ans-body"><div class="ans-overview">A dendrogram cut at height h yields 4 clusters; a slightly higher cut yields 12 — choose a stable 6-cluster solution using metrics and business alignment.</div><p class="ans-p">Small changes in cut height can dramatically change K because merges near the chosen level may be tightly spaced. When 4 clusters are too coarse for targeting but 12 are too fragmented, examine intermediate heights, silhouette scores at K ∈ {4, 6, 8, 10, 12}, and whether adjacent micro-clusters have meaningfully different KPIs.</p><p class="ans-p">A pragmatic approach: cut at 6 if silhouette is within tolerance of the optimum, cluster profiles are actionable, and stakeholders can operationalize six segments. Alternatively, cut at 12 and manually merge the six most similar adjacent pairs based on centroid distance or business logic, documenting each merge decision.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Compare silhouette and cluster sizes for K = 4, 6, 8, 12</li><li>Inspect whether 12 clusters differ on key KPIs or are redundant splits</li><li>Merge adjacent micro-clusters manually to reach business target of 6</li><li>Present side-by-side profiles for stakeholder sign-off</li><li>Stability analysis: bootstrap resample, check ARI at each candidate K</li><li>Document final cut height and any manual merges</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">In retail, need merge history audit trail. Why hierarchical over K-Means?</div>
+  <div class="ans-body"><div class="ans-overview">In retail, hierarchical clustering provides a merge audit trail that K-Means cannot — every segment fusion is recorded in the dendrogram.</div><p class="ans-p">Regulatory, marketing, and analytics teams in retail often need to explain why two customer groups were combined or kept separate. Agglomerative clustering records each merge with its linkage distance, producing a transparent history. K-Means assigns labels with no merge narrative and different random seeds can swap cluster IDs entirely.</p><p class="ans-p">The dendrogram supports compliance reviews, internal audits, and stakeholder workshops where showing nested structure — macro-segments subdividing into micro-segments — adds clarity. Export merge heights and cluster membership at each cut level for documentation.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Full merge history available in linkage matrix and dendrogram</li><li>No arbitrary K required before exploration</li><li>Explain merges with linkage distance at each fusion step</li><li>K-Means lacks merge audit trail and has label instability</li><li>Archive linkage matrix and cut parameters for regulatory review</li><li>Use truncated dendrogram slides for executive presentations</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">10,000 customer hierarchical clustering — compute infeasible. Approximation strategies?</div>
+  <div class="ans-body"><div class="ans-overview">10,000 customers make full hierarchical clustering costly — use sampling, two-step assignment, or BIRCH to approximate segments at scale.</div><p class="ans-p">Building a full distance matrix for 10,000 customers requires roughly 50 million pairwise entries — feasible but slow, and memory-intensive on repeated weekly runs. A two-step approach clusters a stratified random sample of 2,000 customers hierarchically, chooses K from the dendrogram, computes cluster centroids, then assigns the remaining 8,000 customers to the nearest centroid.</p><p class="ans-p">Alternatively, run BIRCH to summarize the dataset into a compact CF-tree, apply hierarchical clustering on subcluster centroids, or use K-Means with K informed by the sample dendrogram. Cache the distance matrix if the customer feature set is stable between weekly runs.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Sample 2,000–3,000 stratified customers for hierarchical clustering</li><li>Choose K from sample dendrogram; assign rest to nearest centroid</li><li>BIRCH + hierarchical on subcluster centroids scales further</li><li>K-Means on full 10k with K from hierarchical sample</li><li>Cache linkage matrix when features change infrequently</li><li>Monthly full hierarchical audit; weekly centroid assignment only</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">Complete linkage produces compact clusters; single linkage elongated. Which for retail fraud rings?</div>
+  <div class="ans-body"><div class="ans-overview">Complete linkage suits compact retail fraud rings; single linkage only if intentionally tracing connected chains — validate with investigators.</div><p class="ans-p">Fraud rings in retail typically form dense, tight-knit groups in transaction feature space — shared devices, IP addresses, merchant categories. Complete linkage merges only when all cross-ring distances remain below a threshold, producing compact clusters that match investigator expectations.</p><p class="ans-p">Single linkage would chain loosely connected accounts through intermediary nodes, inflating ring size and increasing false positives. For true network tracing, graph algorithms (connected components, community detection) often outperform pure hierarchical clustering. Always validate cluster outputs with fraud analyst feedback before automated blocking.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Complete linkage → compact, dense fraud ring clusters</li><li>Single linkage chains through weak bridges — high false-positive risk</li><li>Graph-based methods may outperform hierarchy for network fraud</li><li>Profile clusters on transaction velocity, shared identifiers, chargeback rate</li><li>Investigator feedback loop validates cluster actionable quality</li><li>Document linkage and cut height for audit and model governance</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">Cophenetic correlation 0.45 — is clustering structure trustworthy?</div>
+  <div class="ans-body"><div class="ans-overview">A cophenetic correlation of 0.45 indicates the dendrogram poorly represents the data — try different linkage, metrics, or scaling before trusting clusters.</div><p class="ans-p">Cophenetic correlation below 0.7 means merge heights in the dendrogram do not faithfully reflect original pairwise distances. Segment assignments derived from cutting such a tree may be arbitrary rather than data-driven. At 0.45, the hierarchical structure is unreliable for stakeholder decisions.</p><p class="ans-p">Remedies include switching from single to Ward linkage, applying StandardScaler, removing extreme outliers that distort distances, trying Gower distance for mixed features, or abandoning hierarchical clustering for K-Means, DBSCAN, or GMM if no linkage achieves acceptable cophenetic correlation.</p><p class="ans-p">Report cophenetic correlation alongside every hierarchical clustering deliverable. Stakeholders should not make segment decisions from a dendrogram with cophenetic below 0.7 without explicit acknowledgment of structural uncertainty.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>0.45 cophenetic → dendrogram is not trustworthy</li><li>Threshold: aim for > 0.75; investigate if < 0.7</li><li>Try Ward, complete, or average linkage on scaled data</li><li>Remove outliers; check for data quality issues</li><li>Compare cophenetic across linkage methods and metrics</li><li>Consider non-hierarchical alternatives if all scores remain low</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">Categorical variables only (survey responses). Can agglomerative work directly?</div>
+  <div class="ans-body"><div class="ans-overview">Survey data with categorical responses only requires Gower distance or K-Modes — raw agglomerative clustering on label-encoded integers misleads.</div><p class="ans-p">Applying Euclidean distance to label-encoded survey answers treats category codes as ordinal numbers — 'Strongly Agree' (5) appears closer to 'Neutral' (3) than to 'Strongly Disagree' (1) by distance arithmetic, which may be meaningless for nominal scales. One-hot encoding plus Euclidean is better but still imperfect for hierarchical merges.</p><p class="ans-p">Build a Gower dissimilarity matrix from mixed categorical columns and run average or complete linkage. K-Modes is a flat alternative designed for categorical data. Profile each cluster by response mode per question and validate that segments differ on actionable survey dimensions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Do not label-encode nominal survey answers for Euclidean distance</li><li>Gower distance + average linkage handles categorical-only surveys</li><li>K-Modes alternative for flat categorical clustering</li><li>One-hot + Euclidean is workable but not theoretically ideal</li><li>Profile clusters by dominant response per survey item</li><li>Validate segments with chi-square tests across categorical features</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Two runs with tie-breaking differences produce different dendrograms. Reproducibility?</div>
+  <div class="ans-body"><div class="ans-overview">Tie-breaking differences between runs produce different dendrograms — fix random seeds, use deterministic preprocessing, and document the pipeline for reproducibility.</div><p class="ans-p">When two clusters sit at identical linkage distances, implementation details determine which pair merges first, potentially cascading into different tree shapes. While the flat clustering at a high cut may remain similar, low-level merge order affects dendrogram visuals and intermediate K assignments.</p><p class="ans-p">Ensure deterministic behavior by fixing <code>random_state</code> where applicable, using consistent row ordering, applying identical preprocessing, and versioning the sklearn/scipy release. For audit-sensitive deployments, store the linkage matrix artifact alongside data snapshot hashes.</p><p class="ans-p">When flat cluster assignments at a fixed K are stable (high ARI) but dendrogram branch order differs, prioritize flat clustering agreement over tree visualization for operational decisions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Identical linkage distances cause tie-breaking variance</li><li>Fix random_state and sort input rows consistently</li><li>Version control preprocessing code and library versions</li><li>Store linkage matrix output for exact reproducibility</li><li>Compare flat cluster ARI between runs — often more stable than tree shape</li><li>Document seed, linkage, metric, and scaler parameters in run logs</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">Marketing merges clusters from dendrogram cut; one cluster mixes teens and retirees. Diagnose linkage.</div>
+  <div class="ans-body"><div class="ans-overview">A marketing cluster mixing teens and retirees signals wrong linkage or cut height — re-scale features, try Ward linkage, and cut higher for fewer clusters.</div><p class="ans-p">Demographically incoherent clusters usually mean distance calculations overweight irrelevant features (e.g., purchase frequency without age scaling) or the dendrogram was cut too low, splitting a natural lifecycle group into age sub-branches that were incorrectly merged with another macro-segment.</p><p class="ans-p">Re-scale all numeric features, switch to Ward linkage, inspect the dendrogram for a higher cut that separates lifecycle stages, and engineer age-band features if raw age dominates inappropriately. Profile each cluster on age distribution, income, and channel preference before finalizing campaign assignments.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Mixed teens and retirees → linkage, scaling, or cut-height issue</li><li>Profile age histogram per cluster immediately</li><li>Re-scale features; consider Ward over single linkage</li><li>Cut dendrogram higher for fewer, more coherent macro-segments</li><li>Engineer age-band or lifecycle features if raw age misleads</li><li>Merge incoherent clusters manually after reviewing profiles</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">EduTrack updates data weekly; full hierarchical recompute costly. Incremental alternatives?</div>
+  <div class="ans-body"><div class="ans-overview">SmartRetail's weekly full hierarchical recompute is costly — use incremental centroid assignment with periodic full hierarchical audits.</div><p class="ans-p">Rebuilding the full linkage matrix every week for SmartRetail's growing customer base scales poorly. A production pattern assigns new or updated records to existing cluster centroids using the saved scaler and centroid coordinates, refreshing the full hierarchical model monthly or quarterly on a stratified sample.</p><p class="ans-p">When the data distribution shifts significantly (new product launch, market entry), trigger an early full re-cluster. Cache intermediate artifacts — scaler, centroids, linkage matrix from last full run — and monitor cluster drift via centroid movement and silhouette degradation on recent cohorts.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Weekly: assign new customers to saved centroids, not full hierarchy</li><li>Monthly/quarterly: full hierarchical on sample for K validation</li><li>Cache scaler, centroids, and linkage matrix artifacts</li><li>Alert when centroid drift or silhouette drops beyond threshold</li><li>Event-triggered full re-cluster after major business changes</li><li>Document refresh cadence in MLOps runbook</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">Compare average vs Ward linkage when cluster variance differs widely.</div>
+  <div class="ans-body"><div class="ans-overview">Average linkage compromises between single and complete; Ward is preferred when clusters are expected to be spherical with similar variance.</div><p class="ans-p">Average linkage computes mean pairwise distance between clusters, reducing chaining compared to single linkage while allowing more flexible shapes than complete linkage. It works well with Gower dissimilarity matrices on mixed data.</p><p class="ans-p">Ward linkage minimizes variance increase and is ideal when numeric features are scaled and clusters resemble Gaussian blobs of comparable spread. When cluster variances differ widely — one tight premium segment and one broad mass-market segment — average linkage may merge more sensibly. Compare silhouettes across both on the same cut K.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Average: mean pairwise distance — moderate chaining risk</li><li>Ward: variance minimization — spherical, equal-variance assumption</li><li>Use average with Gower distance on mixed-type data</li><li>Use Ward on scaled numeric Euclidean data</li><li>Compare silhouette at same K for both linkages</li><li>Inspect 2D PCA scatter colored by cluster for shape validation</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">Outlier point merges last into giant cluster in single linkage. Detection before clustering?</div>
+  <div class="ans-body"><div class="ans-overview">An outlier merging last into a giant cluster under single linkage should be detected and removed before clustering — use DBSCAN or robust preprocessing.</div><p class="ans-p">Under single linkage, an outlier far from all dense groups remains isolated until the final merges, when it joins the largest cluster and distorts its profile. This makes the outlier cluster appear to contain normal members plus one extreme point, or it pollutes the largest segment's centroid.</p><p class="ans-p">Detect outliers with DBSCAN (noise label −1), isolation forest, or IQR-based winsorization before hierarchical clustering. Complete and Ward linkage are less prone to late outlier absorption but still benefit from clean input. Report how many records were excluded and why.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Single linkage absorbs outliers in the final giant merge</li><li>Pre-filter with DBSCAN, isolation forest, or winsorization</li><li>Complete/Ward less sensitive but still benefit from outlier removal</li><li>Document excluded records and exclusion criteria</li><li>Re-run cophenetic correlation after outlier removal</li><li>Profile largest cluster for remaining extreme members</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">Need exactly 3 segments for pricing tiers but dendrogram suggests 7. Decision framework?</div>
+  <div class="ans-body"><div class="ans-overview">The dendrogram suggests 7 clusters but the business needs 3 pricing tiers — cut at 3 and preserve sub-structure internally for analytics.</div><p class="ans-p">When statistical structure (7 natural groups) conflicts with operational constraints (3 pricing tiers), cut the dendrogram at K = 3 for customer-facing tiers while retaining the 7-cluster labeling internally for micro-targeting within each tier. Each tier becomes a parent segment; sub-clusters become nested tags.</p><p class="ans-p">Validate that three tiers differ on revenue, elasticity, and margin metrics. If the 7-cluster cut has clear nested structure under three macro-branches, the mapping is natural. Document the trade-off: simpler pricing versus finer personalization within tiers.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>External product: 3 tiers from dendrogram cut at K = 3</li><li>Internal analytics: retain 7 sub-clusters as nested labels</li><li>Validate tier economics: margin, elasticity, volume per tier</li><li>Map 7 clusters to 3 tiers via dendrogram branch structure</li><li>Stakeholder sign-off when statistical K ≠ business K</li><li>Re-evaluate tier boundaries quarterly as data evolves</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Agglomerative Clustering</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">Visual dendrogram for 2000 SKUs unreadable. Tools/approaches in this scenario&#x27;s presentation?</div>
+  <div class="ans-body"><div class="ans-overview">A dendrogram for 2,000 SKUs is unreadable in the project's presentation — use truncated dendrograms, heatmaps, and cluster profile tables instead.</div><p class="ans-p">Plotting all 2,000 leaves makes any dendrogram illegible in slides or reports. scipy's <code>dendrogram(truncate_mode='lastp', p=30)</code> shows only the last 30 merged clusters. Supplement with a heatmap of cluster centroids (features × clusters) and a summary table of top SKUs, revenue share, and category mix per segment.</p><p class="ans-p">in this scenario's stakeholder presentation, focus on actionable summaries: six cluster personas with mean feature values, example products, and recommended actions. Offer an interactive drill-down tool (Plotly, dashboard) for analysts who need leaf-level detail without showing the full tree.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Truncated dendrogram: <code>truncate_mode='lastp', p=30</code></li><li>Cluster profile heatmap: features × clusters with z-scored means</li><li>Summary table: top SKUs, revenue %, category per cluster</li><li>Interactive drill-down for analysts; static summaries for executives</li><li>Avoid full 2000-leaf tree in slide decks</li><li>Export CSV cluster assignments for merchandising systems</li></ul></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>

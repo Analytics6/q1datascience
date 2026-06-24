@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — Random Forest — Classification</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>Random Forest — Classification</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">Random Forest — Classification — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 200" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="60" width="100" height="80" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="70" y="105" text-anchor="middle" font-size="12" fill="#1e40af">Training Data</text>
+  <text x="150" y="105" font-size="20" fill="#2563eb">→</text>
+  <rect x="170" y="35" width="85" height="45" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="212" y="63" text-anchor="middle" font-size="11" fill="#1e40af">Tree 1 → A</text>
+  <rect x="170" y="90" width="85" height="45" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="212" y="118" text-anchor="middle" font-size="11" fill="#1e40af">Tree 2 → B</text>
+  <rect x="170" y="145" width="85" height="45" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="212" y="168" text-anchor="middle" font-size="10" fill="#64748b">… → A</text>
+  <text x="290" y="105" font-size="20" fill="#2563eb">→</text>
+  <rect x="320" y="55" width="150" height="90" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="395" y="88" text-anchor="middle" font-size="13" fill="#5b21b6">Majority Vote</text>
+  <text x="395" y="110" text-anchor="middle" font-size="11" fill="#64748b">or avg probability</text>
+  <text x="395" y="130" text-anchor="middle" font-size="10" fill="#64748b">(soft voting)</text>
+  <text x="490" y="105" font-size="20" fill="#2563eb">→</text>
+  <rect x="520" y="70" width="120" height="60" rx="10" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="580" y="105" text-anchor="middle" font-size="14" fill="#065f46">Class Label</text>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>Hard vote: class with most tree votes</li><li>Soft vote: P(class=k) = (1/B) Σ p_b(k)</li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Random Forest — Classification</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">How does Random Forest perform classification?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest Classification is an ensemble of decision trees trained on bootstrap samples with random feature subsets, aggregating individual tree votes via majority vote or averaged class probabilities.</div><p class="ans-p">Each tree in the forest is built independently on a bootstrap replicate of the training data. At every split, a random subset of features is considered, decorrelating trees that would otherwise converge on the same dominant predictors. This dual randomization—bagging plus feature subsampling—is what gives Random Forest its robustness.</p><p class="ans-p">For classification, each tree outputs a class label (hard vote) or class probability vector from its terminal leaf (soft vote). The forest aggregates these via majority vote or by averaging predicted probabilities across all trees, yielding a final class prediction and confidence estimate.</p><p class="ans-p">Random Forest handles multi-class problems natively, requires no feature scaling, tolerates high-cardinality categoricals via label encoding, and serves as a strong default baseline for tabular classification before investing in heavier tuning pipelines.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Bootstrap samples + random feature subsets decorrelate trees.</li><li>Hard voting: majority class wins; soft voting: average probabilities.</li><li>Reduces overfitting compared to a single deep classification tree.</li><li>Handles binary and multi-class problems without modification.</li><li>No feature scaling required for tree-based splits.</li><li>Parallel tree training scales efficiently across CPU cores.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Random Forest classification is a robust, low-tuning ensemble default for structured tabular data.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">How are class probabilities estimated in Random Forest?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest class probabilities are estimated as the fraction of trees voting for each class, or as the average of leaf-level class proportions across the forest.</div><p class="ans-p">In hard voting, if 700 of 1000 trees predict 'fraud' and 300 predict 'legitimate,' the forest probability for fraud is 0.70. In soft voting, each tree outputs the proportion of training class labels in its terminal leaf, and these proportions are averaged across trees for a smoother probability estimate.</p><p class="ans-p">Soft voting generally produces better-calibrated probability ranks than hard voting because it preserves granular leaf-level class distributions rather than collapsing each tree's output to a single label. Use <code>predict_proba()</code> with <code>voting='soft'</code> when probabilities drive downstream decisions.</p><p class="ans-p">These probabilities reflect tree vote fractions, not true calibrated likelihoods. Apply <strong>CalibratedClassifierCV</strong> when precise probability thresholds matter for pricing, approval rates, or regulatory compliance.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Hard vote probability = fraction of trees predicting each class.</li><li>Soft vote probability = average of leaf class proportions.</li><li>Soft voting preferred when probabilities feed decision thresholds.</li><li>Use predict_proba() for probability-based routing or ranking.</li><li>RF probabilities often need post-hoc calibration for accuracy.</li><li>Probability quality should be evaluated separately from AUC ranking.</li></ul><div class="ans-example"><strong>Example:</strong> With 500 trees where 425 predict 'approve' and 75 predict 'decline,' hard-vote probability of approval is 0.85.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">What is majority voting vs average probability in classification RF?</div>
+  <div class="ans-body"><div class="ans-overview"><strong>Soft voting</strong> averages predicted class probabilities across trees, while <strong>hard voting</strong> selects the class receiving the most tree votes—soft is generally preferred when probability output matters.</div><p class="ans-p">Hard voting treats each tree as an equal single vote regardless of how confident the tree's leaf distribution is. Two trees both voting 'class A' contribute equally even if one leaf is 51% class A and another is 99% class A. This loses information about prediction confidence at the tree level.</p><p class="ans-p">Soft voting averages the <code>predict_proba</code> output of each tree, preserving the nuance of leaf-level class proportions. The final predicted class is the argmax of averaged probabilities. This produces smoother probability surfaces and better supports threshold tuning on validation data.</p><p class="ans-p">Use hard voting only when you need the absolute fastest inference and only care about class labels, not probabilities. For most production classification pipelines—especially imbalanced problems where threshold selection is critical—soft voting is the better default.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><code>voting='soft'</code> averages tree-level probability vectors.</li><li><code>voting='hard'</code> counts majority class votes only.</li><li>Soft voting preserves confidence information from leaf distributions.</li><li>Hard voting slightly faster but loses probability granularity.</li><li>Soft voting requires trees to support predict_proba (classification trees do).</li><li>Compare both on validation F1 and calibration before deploying.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">How does class_weight help with imbalanced data in RF?</div>
+  <div class="ans-body"><div class="ans-overview"><code>class_weight='balanced'</code> automatically adjusts sample weights inversely proportional to class frequencies, helping Random Forest learn minority classes in imbalanced datasets.</div><p class="ans-p">In imbalanced problems—fraud detection, disease diagnosis, rare failure prediction—the majority class dominates split criteria and leaf composition. Trees optimize overall accuracy by predicting the majority class everywhere, achieving high accuracy but near-zero recall for the minority class.</p><p class="ans-p">Balanced class weights reweight samples so each class contributes equally to impurity reduction during splits. A sample from a class representing 0.5% of data receives ~200× the weight of a sample from a 50% class, forcing the forest to find splits that separate minority cases.</p><p class="ans-p">Combine balanced weights with threshold tuning on validation data—default 0.5 probability threshold is rarely optimal for imbalanced problems. Also consider <strong>PR-AUC</strong> over accuracy as the primary evaluation metric.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><code>class_weight='balanced'</code> weights samples inversely to class frequency.</li><li>Essential starting point for highly imbalanced classification.</li><li>Does not replace threshold tuning on validation data.</li><li>Can be combined with SMOTE inside CV pipelines for comparison.</li><li>Monitor per-class precision and recall, not accuracy alone.</li><li>Custom class_weight dict allows business-cost-weighted classes.</li></ul><div class="ans-example"><strong>Example:</strong> With 0.3% fraud rate, balanced weights make each fraud case count as much as ~333 legitimate cases during split optimization.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">Explain OOB score for classification Random Forest.</div>
+  <div class="ans-body"><div class="ans-overview">Out-of-bag (OOB) score for Random Forest classification estimates accuracy by classifying each sample using only trees that did not include it in their bootstrap training set.</div><p class="ans-p">Each bootstrap sample includes roughly 63% of unique training points, leaving about 37% out-of-bag per tree. For each OOB sample, aggregate predictions from all trees where it was OOB and compare to the true label. The OOB accuracy is the fraction of correctly classified OOB samples across the entire training set.</p><p class="ans-p">OOB score correlates with cross-validated accuracy on i.i.d. data and provides a convenient monitoring signal during training as <code>n_estimators</code> increases. However, on imbalanced datasets OOB accuracy can be misleadingly high when the model predicts the majority class for nearly everything.</p><p class="ans-p">Always supplement OOB accuracy with stratified cross-validated F1, PR-AUC, or the business-aligned metric on held-out data, especially when class imbalance is severe.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>OOB score = fraction of correctly classified out-of-bag samples.</li><li>Free validation estimate available during training.</li><li>Correlates with CV accuracy on balanced i.i.d. data.</li><li>Misleading on imbalanced problems—high accuracy, zero minority recall.</li><li>Use stratified CV F1/PR-AUC alongside OOB monitoring.</li><li>Stabilizes as n_estimators increases.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> OOB accuracy is convenient but dangerous as the sole metric on imbalanced classification tasks.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">How max_features affects classification RF differently from regression?</div>
+  <div class="ans-body"><div class="ans-overview">For classification, <strong>max_features</strong> is often set to <code>√p</code>, introducing more split randomness than typical regression defaults to decorrelate trees in high-dimensional spaces.</div><p class="ans-p">Classification with many features benefits from stronger randomization at splits because trees otherwise converge on the same discriminative predictors. Setting <code>max_features='sqrt'</code> forces each split to consider only <code>√p</code> randomly chosen features, increasing diversity among trees in the ensemble.</p><p class="ans-p">On lower-dimensional problems with strong signal, using more features per split (e.g., p/3 or all features) may improve individual tree quality without hurting ensemble performance. Cross-validation over <code>['sqrt', 'log2', 0.3, 0.5]</code> is recommended.</p><p class="ans-p">If overfitting signs appear (train accuracy far exceeds OOB/CV), reducing max_features is one of the first levers to try alongside limiting max_depth and increasing min_samples_leaf.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Classification default often sqrt(p) features per split.</li><li>More randomization than regression defaults in many implementations.</li><li>Critical for high-dimensional text or genomic feature spaces.</li><li>Lower max_features increases ensemble diversity.</li><li>Cross-validate max_features with stratified folds.</li><li>Reduce max_features if train-OOB accuracy gap is large.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">What metrics evaluate RF classifiers beyond accuracy?</div>
+  <div class="ans-body"><div class="ans-overview">Evaluate Random Forest classifiers with metrics aligned to business costs: F1, precision, recall, ROC-AUC, PR-AUC, balanced accuracy, and log-loss.</div><p class="ans-p">Accuracy is misleading on imbalanced datasets—a model predicting all negatives achieves 99.7% accuracy on 0.3% fraud data while catching zero fraud. Choose metrics reflecting the cost of false positives vs false negatives: fraud teams prioritize recall and PR-AUC; marketing teams may prioritize precision.</p><p class="ans-p">ROC-AUC measures ranking quality across all thresholds; PR-AUC focuses on performance in the positive class region and is more informative for rare events. Report confusion matrices at the operational decision threshold, not just at 0.5.</p><p class="ans-p">For multi-class problems, report macro-averaged and weighted-averaged F1, plus per-class precision/recall to detect neglected classes. Log-loss penalizes confident wrong predictions and reflects probability quality.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Align metric choice with business cost of FP vs FN.</li><li>PR-AUC preferred over ROC-AUC for imbalanced/rare-event problems.</li><li>Report confusion matrix at operational threshold, not default 0.5.</li><li>Per-class metrics essential for multi-class with varying class sizes.</li><li>Log-loss evaluates probability calibration quality.</li><li>Balanced accuracy averages per-class recall for imbalanced data.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">How does RF handle high-dimensional sparse data (e.g., text bag-of-words)?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest handles high-dimensional sparse text features (bag-of-words, TF-IDF) reasonably well with sufficient trees and appropriate <code>max_features</code> tuning.</div><p class="ans-p">Text represented as sparse bag-of-words or TF-IDF vectors can be fed directly to Random Forest without scaling. Trees split on individual word presence/absence or TF-IDF thresholds, building non-linear combinations of terms across different trees in the ensemble.</p><p class="ans-p">With thousands of word features, setting <code>max_features='sqrt'</code> or lower prevents every tree from using the same frequent words. Feature selection (top TF-IDF terms, chi-square filtering) can reduce noise but is less critical than for linear models.</p><p class="ans-p">While deep learning often outperforms RF on large text corpora, Random Forest on TF-IDF remains a strong, fast baseline for moderate-sized text classification tasks with interpretable word-level importance rankings.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>No scaling needed for TF-IDF or bag-of-words features.</li><li>Trees split on individual word thresholds naturally.</li><li>Tune max_features for high-dimensional sparse text.</li><li>Feature selection helpful but less critical than for linear models.</li><li>Strong baseline for moderate-size text classification tasks.</li><li>Word-level MDI/permutation importance aids interpretability.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">Compare RF classification to XGBoost for tabular data (pros/cons).</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest vs XGBoost on tabular classification: RF is easier to tune and parallelizes naturally; XGBoost often achieves higher accuracy with careful hyperparameter optimization.</div><p class="ans-p">Random Forest requires relatively few hyperparameter decisions—set a reasonable tree count, depth limit, and max_features, and performance is typically competitive. Training is embarrassingly parallel across trees, making it fast on multi-core machines.</p><p class="ans-p">XGBoost, LightGBM, and CatBoost build trees sequentially to correct residual errors, with learning rate, regularization, and subsample parameters requiring more tuning effort. When tuned properly on structured tabular data, boosting often wins Kaggle competitions and production benchmarks.</p><p class="ans-p">Best practice: train both RF and a boosting model as baselines, compare on stratified CV with the business metric, and choose based on accuracy requirements vs tuning/maintenance budget.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>RF: minimal tuning, parallel training, robust strong baseline.</li><li>XGBoost/LightGBM: sequential boosting, higher ceiling with tuning.</li><li>RF harder to overfit by adding trees; boosting needs regularization.</li><li>Try both on tabular benchmarks before committing.</li><li>RF better when tuning time and interpretability are priorities.</li><li>Boosting often wins on large structured datasets with expert tuning.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">What is probability calibration for RF and when needed?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest predicted probabilities are often <strong>poorly calibrated</strong>—use <strong>CalibratedClassifierCV</strong> with isotonic or Platt scaling when probability accuracy matters.</div><p class="ans-p">RF probabilities reflect vote fractions, not true posterior probabilities. A predicted probability of 0.80 may not correspond to an 80% event rate in practice—the model may be overconfident or underconfident depending on class balance and forest size.</p><p class="ans-p"><strong>CalibratedClassifierCV</strong> wraps the trained RF and learns a monotonic (isotonic) or logistic (Platt/sigmoid) mapping from raw scores to calibrated probabilities using a held-out calibration set or cross-validation. Apply calibration when probabilities drive loan pricing, insurance premiums, or automated approval thresholds.</p><p class="ans-p">Evaluate calibration with reliability diagrams (predicted probability vs observed frequency binned into deciles) and Brier score. AUC ranking may remain excellent even when calibration is poor.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>RF vote-fraction probabilities ≠ true calibrated likelihoods.</li><li>CalibratedClassifierCV with isotonic or sigmoid methods fixes this.</li><li>Critical when probabilities set prices, rates, or approval thresholds.</li><li>Evaluate calibration with reliability diagrams and Brier score.</li><li>High AUC does not imply good calibration—evaluate separately.</li><li>Monitor calibration drift in production alongside discrimination metrics.</li></ul><div class="ans-example"><strong>Example:</strong> If RF predicts 0.90 but only 60% of those cases are actually positive, isotonic calibration remaps 0.90 → ~0.60 on validation data.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">How detect overfitting in classification Random Forest?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest classification overfitting signs include training accuracy far exceeding OOB or CV accuracy, with memorization of training noise rather than generalizable patterns.</div><p class="ans-p">Unlike many algorithms, adding more trees to RF rarely causes overfitting—the ensemble variance keeps decreasing. Overfitting in RF stems from individual trees being too deep or having leaves with too few samples, allowing them to memorize idiosyncratic bootstrap patterns.</p><p class="ans-p">Diagnostic: if train accuracy is 99.5% but OOB/CV accuracy is 82%, individual trees are too complex. Remedies include reducing <code>max_depth</code>, increasing <code>min_samples_leaf</code> to 10–20, reducing <code>max_features</code>, or removing noisy/leaky features.</p><p class="ans-p">Also check for data leakage (IDs, timestamps, target-encoded features without CV), which produces the same train-high/CV-low pattern but requires feature auditing rather than hyperparameter changes.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>More trees rarely cause RF overfitting—tree complexity does.</li><li>Train accuracy >> OOB/CV accuracy indicates overfitting.</li><li>Reduce max_depth and increase min_samples_leaf first.</li><li>Lower max_features to increase ensemble regularization.</li><li>Distinguish overfitting from data leakage via feature audit.</li><li>Compare learning curves across hyperparameter settings.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">Explain impurity-based vs permutation feature importance.</div>
+  <div class="ans-body"><div class="ans-overview">Impurity-based (MDI) feature importance is fast but biased; <strong>permutation importance</strong> on held-out data provides more reliable rankings, especially with correlated features.</div><p class="ans-p">MDI accumulates Gini impurity decrease attributable to each feature across all splits and trees. It is computed during training at zero extra cost but favors high-cardinality features and splits importance arbitrarily among correlated predictors.</p><p class="ans-p">Permutation importance shuffles one feature's values in the validation set while keeping others fixed, then measures the drop in accuracy or AUC. Features that truly drive predictions cause large performance drops when shuffled; irrelevant features cause minimal change.</p><p class="ans-p">Use both methods as cross-checks: MDI for quick screening during development, permutation importance for final feature ranking in reports. SHAP values add instance-level explanation for individual predictions in regulated contexts.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>MDI: fast, training-time, biased toward high-cardinality features.</li><li>Permutation importance: slower, validation-based, more reliable.</li><li>Correlated features split MDI importance unpredictably.</li><li>Use permutation importance for final production feature rankings.</li><li>SHAP complements global importance with local explanations.</li><li>Ablation studies (drop feature, measure CV drop) validate findings.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">Does RF require one-hot encoding for categoricals?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest handles categorical features via <strong>label encoding</strong> without one-hot expansion—trees split on category subsets, not ordinal assumptions.</div><p class="ans-p">Label encoding assigns integer codes to categories (e.g., red=0, blue=1, green=2). Unlike linear models, trees do not interpret these as ordinal—they search for optimal subsets of categories to split on (e.g., {red, green} vs {blue}), making label encoding valid and efficient for high-cardinality categoricals.</p><p class="ans-p">One-hot encoding is optional and often unnecessary for tree models. With 5000 product categories, one-hot creates 5000 sparse binary columns that slow training without improving split quality compared to a single encoded integer column.</p><p class="ans-p">Target encoding (category → mean target) can boost signal but must be computed out-of-fold inside cross-validation to prevent leakage. Native categorical support in LightGBM/CatBoost is an alternative when using boosting instead of RF.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Label encoding is valid for trees—splits use category subsets.</li><li>One-hot encoding usually unnecessary and costly for high cardinality.</li><li>Target encoding requires out-of-fold computation to prevent leakage.</li><li>High-cardinality categoricals (1000+ levels) are handled natively.</li><li>Do not treat label-encoded integers as ordinal in interpretation.</li><li>Group CV by category entity to test generalization to unseen levels.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">What is the effect of increasing n_estimators on classification stability?</div>
+  <div class="ans-body"><div class="ans-overview">Increasing <strong>n_estimators</strong> stabilizes vote distributions and probability estimates in Random Forest classification, with diminishing returns after OOB accuracy plateaus.</div><p class="ans-p">With few trees, vote fractions fluctuate significantly—a 10-tree forest predicting 6-4 gives 0.60 probability, while a different bootstrap might yield 7-3. As trees increase to 200–500, vote proportions converge to stable estimates and OOB accuracy stabilizes.</p><p class="ans-p">More trees reduce the variance of both class predictions and probability estimates without increasing overfitting risk in RF. The practical limit is inference latency and training time, which scale linearly with tree count.</p><p class="ans-p">Monitor OOB accuracy or stratified CV metric vs n_estimators curve to find the plateau. Typical production forests use 200–500 trees for classification tasks.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>More trees stabilize vote fractions and probability estimates.</li><li>Variance of ensemble prediction decreases with n_estimators.</li><li>RF classification rarely overfits from excessive tree count.</li><li>Typical range: 200–500 trees for stable classification.</li><li>Scoring latency scales linearly—profile before deploying 1000+ trees.</li><li>Use OOB accuracy plateau to determine sufficient tree count.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">How would you explain RF prediction to a non-technical stakeholder?</div>
+  <div class="ans-body"><div class="ans-overview">Explain Random Forest classification to stakeholders as a committee of hundreds of decision rules whose final answer is determined by majority vote.</div><p class="ans-p">Analogize the forest to an expert panel: each tree learned different rules from different data samples, and the final prediction reflects the consensus. This framing is intuitive for non-technical audiences and avoids diving into bootstrap sampling mathematics.</p><p class="ans-p">Support the analogy with SHAP summary plots showing the top 5–10 features driving predictions globally, and 1–2 local explanations for specific cases (e.g., 'this loan was declined because debt_ratio was high, credit_score was low, and income was below threshold').</p><p class="ans-p">Show feature importance rankings from permutation importance and compare RF accuracy to a simpler interpretable baseline (logistic regression scorecard) to document the accuracy-interpretability trade-off transparently.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Use 'committee of decision rules' analogy for non-technical audiences.</li><li>SHAP summary plots show global feature influence direction and magnitude.</li><li>Local SHAP explains individual predictions with top contributing features.</li><li>Permutation importance provides a ranked feature list for reports.</li><li>Compare RF to interpretable baseline to frame accuracy trade-off.</li><li>Avoid presenting raw MDI importance as definitive causal ranking.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Stakeholders understand 'many experts voting'; pair the analogy with SHAP for credibility.</div></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Random Forest — Classification</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">UrbanMobility fraud RF: class 0.3% positive. Default RF predicts no fraud always. Tuning steps?</div>
+  <div class="ans-body"><div class="ans-overview">For HealthFirst fraud detection with 0.3% positive rate, configure <code>class_weight='balanced'</code>, optimize PR-AUC, and tune the decision threshold on validation data.</div><p class="ans-p">A default Random Forest without class weighting will predict nearly all transactions as legitimate, achieving 99.7% accuracy while catching zero fraud. Balanced weights force the forest to prioritize splits that separate the rare positive class.</p><p class="ans-p">Optimize PR-AUC (precision-recall area under curve) rather than accuracy during hyperparameter search in this scenario. PR-AUC focuses on performance in the rare positive region where fraud lives. After training, sweep decision thresholds on validation data to find the operating point matching business tolerance for false positives vs missed fraud.</p><p class="ans-p">Optionally compare against SMOTE oversampling inside a CV pipeline, but start with class_weight alone—it is simpler and often sufficient. Report recall at fixed precision (e.g., recall at 90% precision) as the primary deployment metric.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Default RF predicts all negatives on 0.3% fraud—use balanced weights.</li><li>Optimize PR-AUC, not accuracy, for rare-event detection.</li><li>Tune decision threshold on validation data post-training.</li><li>SMOTE inside CV pipeline is optional comparison, not default.</li><li>Report recall at acceptable precision level for deployment.</li><li>Monitor fraud catch rate and false positive rate in production.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">OOB accuracy 94% but stratified CV F1 0.42. What mismatch should be investigated?</div>
+  <div class="ans-body"><div class="ans-overview">When OOB accuracy is 94% but stratified CV F1 is 0.42 in this scenario, OOB accuracy is <strong>misleading under class imbalance</strong>—trust stratified CV F1 instead.</div><p class="ans-p">94% OOB accuracy likely means the model correctly predicts the 97% majority class almost everywhere while failing on the 3% minority. Accuracy is dominated by majority-class performance and masks complete failure on the class that matters most.</p><p class="ans-p">For healthcare imbalanced problems, always evaluate with stratified k-fold cross-validation using F1, PR-AUC, or per-class recall. Check the confusion matrix: if minority class recall is near zero despite 94% accuracy, the model is not usable for its intended purpose.</p><p class="ans-p">Retune HealthFirst's model with class_weight='balanced', optimize the business-aligned metric, and set decision threshold based on validation cost matrix rather than default 0.5.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High OOB accuracy can mask zero minority-class recall.</li><li>Use stratified CV F1/PR-AUC for imbalanced evaluation.</li><li>Inspect confusion matrix and per-class recall always.</li><li>Accuracy is the wrong metric when classes are imbalanced.</li><li>Apply class_weight='balanced' and threshold tuning.</li><li>Align evaluation metric with business goal, not convenience.</li></ul><div class="ans-example"><strong>Example:</strong> 94% accuracy with 97% negatives means predicting all negative achieves 97%—the model adds no value despite looking good.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">RF probability outputs used for ranking; calibration poor but AUC high. OK for healthcare credit?</div>
+  <div class="ans-body"><div class="ans-overview">Poor probability calibration with high AUC is acceptable for healthcare <strong>ranking</strong> use cases, but calibrate before using probability thresholds for pricing or approval decisions.</div><p class="ans-p">AUC measures ranking quality—whether positive cases receive higher scores than negatives—regardless of whether a score of 0.8 truly means 80% probability. For credit risk ranking or lead prioritization, good AUC is sufficient.</p><p class="ans-p">If HealthFirst uses predicted probabilities to set interest rates, insurance premiums, or automated approval cutoffs, miscalibrated probabilities lead to wrong pricing and regulatory exposure. Apply CalibratedClassifierCV with isotonic regression on a held-out calibration set.</p><p class="ans-p">Evaluate ranking (AUC, PR-AUC) and calibration (reliability diagram, Brier score) as separate dimensions. A model can excel at ranking while requiring calibration for threshold-based decisions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High AUC = good ranking; does not require good calibration.</li><li>Calibrate before using probabilities for pricing or approval thresholds.</li><li>CalibratedClassifierCV with isotonic or Platt scaling on validation set.</li><li>Evaluate ranking and calibration as separate model dimensions.</li><li>Reliability diagrams reveal calibration quality visually.</li><li>Monitor calibration drift in production alongside AUC.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">Two correlated duplicate features both rank high importance. Artifact of RF impurity method?</div>
+  <div class="ans-body"><div class="ans-overview">When duplicate correlated features split importance scores, use <strong>permutation importance</strong> or remove redundant features before interpreting rankings.</div><p class="ans-p">If 'annual_income_usd' and 'monthly_income_usd' both exist, MDI importance splits credit between them based on which feature happened to be selected in random subsets at splits. Neither may show the combined importance the income signal deserves.</p><p class="ans-p">Run permutation importance on validation data to get unbiased rankings, or remove duplicate features before training. Domain review of the feature set should identify redundant pairs via correlation matrix or VIF analysis.</p><p class="ans-p">in this scenario's production model, maintain a curated feature list with one representative per concept (e.g., keep annual income, drop monthly) to ensure importance rankings are actionable.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>MDI splits importance arbitrarily between correlated duplicates.</li><li>Permutation importance gives unbiased combined importance estimate.</li><li>Remove redundant features before training when possible.</li><li>Use correlation matrix or VIF to detect duplicate feature pairs.</li><li>Domain review validates feature set before modeling.</li><li>One representative feature per business concept in production.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">Deploy RF with 500 trees on edge device — feasible? Compression options?</div>
+  <div class="ans-body"><div class="ans-overview">Deploying 500 trees on HealthFirst's edge device requires model compression—reduce tree count, use treelite/ONNX export, or distill to a lighter model.</div><p class="ans-p">Full Random Forest with 500 deep trees may exceed memory and latency budgets on edge devices, mobile apps, or embedded systems. Profile inference time and memory on target hardware before committing to full forest deployment.</p><p class="ans-p">Reduce <code>n_estimators</code> to 50–100 and validate that F1 remains within acceptable tolerance (e.g., within 2% of full forest). Export via treelite or ONNX for optimized C++ inference. Alternatively, train a logistic regression or small neural network on RF soft predictions (knowledge distillation).</p><p class="ans-p">in this scenario, document the accuracy-latency trade-off and deploy the smallest model meeting both F1 requirements and SLA constraints.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Profile inference latency and memory on target edge hardware.</li><li>Reduce to 50–100 trees if F1 within tolerance.</li><li>Export via treelite or ONNX for optimized runtime inference.</li><li>Knowledge distillation to logistic regression for extreme constraints.</li><li>Document accuracy-latency trade-off for deployment review.</li><li>Quantize or prune weak trees in compressed deployments.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">Adversarial customers probe model by small feature tweaks. RF robustness vs logistic?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest is more robust to adversarial input perturbations than KNN due to ensemble averaging, but HealthFirst should still validate inputs and monitor for anomalous patterns.</div><p class="ans-p">KNN is fragile because small input changes can alter the neighbor set entirely. RF averages hundreds of independent decision rules, smoothing local perturbations—a single modified feature must flip many trees to change the final vote significantly.</p><p class="ans-p">However, RF is not adversarially robust by design. Crafted inputs can still exploit blind spots, especially in low-density regions of feature space. Implement input validation rules (range checks, type validation, rate limiting) as a first defense layer.</p><p class="ans-p">For healthcare fraud or security applications, combine RF scoring with anomaly detection on input features and monitor score distributions for sudden shifts indicating probing attacks.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>RF ensemble averaging provides more robustness than single-model KNN.</li><li>Not adversarially robust—crafted inputs can still fool the model.</li><li>Input validation rules (range, type, format) as first defense layer.</li><li>Monitor score distributions for probing or adversarial patterns.</li><li>Rate limiting on suspicious input patterns.</li><li>Combine with anomaly detection for defense in depth.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">Multi-class product classification with 40 classes, some with 10 samples. RF settings?</div>
+  <div class="ans-body"><div class="ans-overview">With 40 classes and only 10 samples each, the recommended approach is to merge rare classes, apply class weights, or use hierarchical classification.</div><p class="ans-p">Random Forest cannot learn reliable patterns for classes with only 10 examples—leaves will contain 1–3 samples and predictions will be essentially random for those classes. The model will default to predicting common classes for rare-class inputs.</p><p class="ans-p">Merge semantically similar rare classes into broader categories (e.g., 40 product sub-types → 8 product families). Apply <code>class_weight='balanced'</code> to upweight remaining rare classes. Consider hierarchical classification: first predict the coarse category, then a specialized sub-model for fine-grained classes within each group.</p><p class="ans-p">Use stratified CV essential for HealthFirst and report macro-F1 to ensure rare classes are not ignored. Long-term, collecting more samples for rare classes is the only durable fix.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>10 samples per class is insufficient for reliable RF learning.</li><li>Merge semantically similar rare classes into broader groups.</li><li>Hierarchical classification: coarse model → fine sub-models.</li><li>class_weight='balanced' helps but cannot fix extreme sparsity.</li><li>Stratified CV essential; report macro-F1 for all-class performance.</li><li>Collect more data for rare classes as the durable solution.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">SMOTE + RF on training only; leak if applied before split. Correct pipeline order?</div>
+  <div class="ans-body"><div class="ans-overview">Applying SMOTE before train/test split <strong>leaks synthetic samples into validation</strong>—SMOTE must occur only inside the training portion of CV pipelines.</div><p class="ans-p">If SMOTE generates synthetic minority samples on the full dataset before splitting, synthetic points derived from training samples can appear in the validation set, inflating metrics. The model has effectively seen validation-like data during training.</p><p class="ans-p">Correct approach: wrap SMOTE in an imblearn <code>Pipeline</code> with the classifier, so SMOTE runs only on each CV fold's training split. The validation fold never sees synthetic samples. Compare SMOTE pipeline against class_weight='balanced' alone before adding complexity.</p><p class="ans-p">in this scenario, document the preprocessing order in the model card: SMOTE → RF training happens only on training folds, never on validation or test data.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Never apply SMOTE before train/test split—causes data leakage.</li><li>Use imblearn Pipeline with SMOTE inside CV training folds only.</li><li>Compare class_weight='balanced' alone before adding SMOTE.</li><li>Document preprocessing order in model card for audit.</li><li>Validation metrics are inflated if SMOTE leaks into test set.</li><li>SMOTE + RF in Pipeline is the correct sklearn pattern.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> SMOTE belongs inside the training fold of CV—never on the full dataset before splitting.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Feature &#x27;account_age_days&#x27; dominates splits; new accounts always flagged. Fairness concern?</div>
+  <div class="ans-body"><div class="ans-overview">When <code>account_age_days</code> dominates importance and new accounts are flagged for HealthFirst, review fairness implications and consider blending model with business rules.</div><p class="ans-p">If account age is the top feature, the model essentially learns 'new accounts are risky' regardless of other signals. This may be legitimate (new accounts have less history) or discriminatory (penalizing customers for being new rather than for actual risk factors).</p><p class="ans-p">Review disparate impact across protected groups—if new accounts correlate with demographic segments, the model may create fairness issues. Consider adding a minimum account age business rule outside the model, or cap account_age's influence via monotonic constraints or feature engineering (e.g., bin into 'new/established/veteran').</p><p class="ans-p">For healthcare regulated contexts, document the account age effect with SHAP dependence plots and justify the business logic. Blend model scores with explicit policy rules for edge cases.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Dominant account_age feature may penalize all new customers.</li><li>Review disparate impact across demographic segments.</li><li>Bin account age into business-meaningful categories.</li><li>Blend model predictions with explicit policy rules.</li><li>SHAP dependence plots document the age effect for regulators.</li><li>Distinguish legitimate risk signal from unfair discrimination.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">Compare vote=&#x27;soft&#x27; vs &#x27;hard&#x27; when classes slightly imbalanced in UrbanMobility ticket routing.</div>
+  <div class="ans-body"><div class="ans-overview">For HealthFirst, choose <strong>soft voting</strong> when probability output drives routing decisions; hard voting only when labels alone are needed and tie-breaking simplicity matters.</div><p class="ans-p">Soft voting produces probability estimates that enable confidence-based routing—e.g., auto-approve above 0.9, manual review between 0.4–0.9, auto-decline below 0.4. Hard voting gives only class labels without confidence granularity.</p><p class="ans-p">If the solution requires only binary labels and inference speed is critical, hard voting is marginally faster. Test both on validation F1 and calibration—soft voting typically wins when any probability-based downstream logic exists.</p><p class="ans-p">After choosing soft voting, apply CalibratedClassifierCV if probability thresholds will be set for operational decisions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Soft voting: use when probabilities drive routing or threshold decisions.</li><li>Hard voting: use when only class labels needed and speed is critical.</li><li>Soft voting enables confidence-based triage workflows.</li><li>Hard voting marginally faster but loses probability information.</li><li>Test both on validation F1 before finalizing.</li><li>Calibrate soft-vote probabilities if thresholds are operational.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">RF feature importance contradicts domain expert priors. Next validation step?</div>
+  <div class="ans-body"><div class="ans-overview">When feature importance contradicts domain experts in this scenario, run an <strong>ablation study</strong>—remove the feature and measure cross-validated performance drop.</div><p class="ans-p">MDI or permutation importance may rank a feature highly due to confounding, correlation with the true driver, or leakage—not because it causally drives the outcome. Experts may correctly identify that a top-ranked feature is a proxy, not a root cause.</p><p class="ans-p">Ablation: retrain the model without the contested feature and measure CV metric change. If F1 drops less than 1%, the feature may be redundant or spurious. If it drops significantly, investigate whether the feature is a legitimate proxy or a leakage source.</p><p class="ans-p">Expert priors should inform feature engineering and selection, not force inclusion of features that hurt generalization. Document ablation results for HealthFirst model governance review.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High importance ≠ causal importance—may reflect confounding.</li><li>Ablation: drop feature, retrain, measure CV metric change.</li><li>Permutation importance validates ablation findings on validation data.</li><li>Expert knowledge informs feature engineering, not forced inclusion.</li><li>Investigate confounding when importance contradicts domain logic.</li><li>Document ablation results in model governance records.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">Need explainability for declined loan. RF + SHAP vs single tree — tradeoff?</div>
+  <div class="ans-body"><div class="ans-overview">For declined loan explainability at HealthFirst, provide <strong>SHAP values</strong> for the individual prediction plus global feature importance rankings.</div><p class="ans-p">Regulatory adverse action notices require specific reasons for denial—'the model said no' is insufficient. SHAP values decompose each prediction into additive feature contributions, showing exactly which features pushed the score toward decline and by how much.</p><p class="ans-p">Provide the top 3–5 negative SHAP contributors for each declined application (e.g., 'debt_to_income ratio increased risk by +0.15, credit_score decreased approval by -0.12'). Supplement with a global SHAP summary plot showing average feature effects across all predictions.</p><p class="ans-p">If healthcare regulators require simpler explanations, compare RF+SHAP against a logistic regression scorecard and document the performance gap. Some jurisdictions accept SHAP-based explanations for ML models in credit decisions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>SHAP values provide individual prediction explanations for adverse action.</li><li>Top 3–5 negative SHAP features per declined application.</li><li>Global SHAP summary plot for overall model behavior documentation.</li><li>Regulatory adverse action notices require specific feature reasons.</li><li>Compare RF+SHAP vs scorecard for interpretability-accuracy trade-off.</li><li>Maintain explanation templates for consistent customer communication.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">Production class distribution shifts; OOB from old data misleading. Retrain trigger?</div>
+  <div class="ans-body"><div class="ans-overview">Class distribution shift makes OOB scores from old healthcare data stale—retrain on rolling windows and monitor Population Stability Index (PSI).</div><p class="ans-p">When the proportion of positive cases changes over time—new fraud patterns, economic shifts, product changes—the forest trained on historical class ratios produces miscalibrated probabilities and degraded recall on the new distribution.</p><p class="ans-p">Implement rolling-window retraining for HealthFirst (weekly or monthly) using recent data. Monitor PSI on top input features and the predicted score distribution to detect drift before performance degrades. Deploy challenger models alongside the champion for A/B comparison before promotion.</p><p class="ans-p">Alert on precision/recall drift per class and trigger automatic retraining when PSI exceeds 0.2 on key features. OOB from the original training corpus should not be used for ongoing monitoring.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Class distribution shift degrades RF performance over time.</li><li>OOB from original training data becomes stale after distribution shift.</li><li>Rolling-window retraining on recent data (weekly/monthly).</li><li>Monitor PSI on top features and predicted score distributions.</li><li>Champion/challenger deployment for safe model updates.</li><li>Alert on per-class precision/recall drift in production.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">Binary RF with 50 trees underperforms 200 trees on CV but faster. SLA 50ms — decide.</div>
+  <div class="ans-body"><div class="ans-overview">When 50 trees meet HealthFirst's 50ms inference SLA but 200 trees do not, deploy 50 trees if F1 is within tolerance—document the speed-accuracy trade-off.</div><p class="ans-p">Profile inference latency on production hardware with representative batch sizes. If 200 trees exceed the 50ms SLA but 50 trees meet it with F1 within 1–2% of the larger forest, the smaller model is the correct production choice.</p><p class="ans-p">Enable parallel tree evaluation with <code>n_jobs=-1</code> at inference time where possible. Consider hardware acceleration (GPU-based tree inference libraries) if the accuracy gap between 50 and 200 trees is unacceptable.</p><p class="ans-p">in this scenario, document the trade-off in the model card: '50 trees achieves F1=0.87 vs F1=0.89 with 200 trees, meeting 50ms SLA.' Stakeholders can then make an informed accuracy-latency decision.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Profile inference latency on production hardware with real batch sizes.</li><li>Deploy fewer trees if F1 within business tolerance and SLA met.</li><li>Parallel tree evaluation (n_jobs=-1) reduces latency.</li><li>Document accuracy-latency trade-off in model card.</li><li>Hardware acceleration available if accuracy gap is unacceptable.</li><li>Re-evaluate trade-off when infrastructure upgrades occur.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Classification</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">Audit finds RF memorized training IDs via hash collision feature. Prevention in healthcare.</div>
+  <div class="ans-body"><div class="ans-overview">Memorized ID features in healthcare cause data leakage—exclude identifiers, audit for hash collisions, and enforce a production feature whitelist.</div><p class="ans-p">Customer IDs, transaction IDs, or account numbers can achieve high importance because the model memorizes specific IDs associated with fraud or default in training data. These patterns do not generalize—a new customer ID never seen in training gets no benefit.</p><p class="ans-p">Conduct a data leakage audit: remove all identifier columns, hash-based features derived from IDs, and any feature available only after the prediction moment. Maintain an approved feature whitelist for HealthFirst production scoring pipelines.</p><p class="ans-p">Regular penetration testing of model inputs—attempting to replay known fraud IDs—validates that the production model does not memorize individual records. Retrain the project's model after removing leaky features and compare realistic vs inflated metrics.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>ID features achieve high importance via memorization, not generalization.</li><li>Remove all identifier columns before training.</li><li>Audit for hash collisions and derived ID features.</li><li>Enforce production feature whitelist with approval workflow.</li><li>Penetration test model inputs for memorization vulnerabilities.</li><li>Realistic metrics post-cleanup may be much lower—that is expected.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> If an ID column ranks in top-10 importance, assume leakage until proven otherwise.</div></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>

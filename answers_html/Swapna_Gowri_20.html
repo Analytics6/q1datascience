@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — Random Forest — Regression</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>Random Forest — Regression</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">Random Forest — Regression — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 200" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="60" width="100" height="80" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="70" y="95" text-anchor="middle" font-size="12" fill="#1e40af">Training</text>
+  <text x="70" y="115" text-anchor="middle" font-size="12" fill="#1e40af">Data</text>
+  <text x="150" y="105" font-size="20" fill="#2563eb">→</text>
+  <rect x="170" y="30" width="90" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="215" y="60" text-anchor="middle" font-size="11" fill="#1e40af">Tree 1</text>
+  <rect x="170" y="90" width="90" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="215" y="120" text-anchor="middle" font-size="11" fill="#1e40af">Tree 2</text>
+  <rect x="170" y="150" width="90" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="215" y="175" text-anchor="middle" font-size="10" fill="#64748b">… Tree B</text>
+  <text x="290" y="105" font-size="11" fill="#475569">Bootstrap</text>
+  <text x="290" y="122" font-size="11" fill="#475569">+ random</text>
+  <text x="290" y="139" font-size="11" fill="#475569">features</text>
+  <text x="340" y="105" font-size="20" fill="#2563eb">→</text>
+  <rect x="370" y="55" width="130" height="90" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="435" y="90" text-anchor="middle" font-size="13" fill="#5b21b6">Average</text>
+  <text x="435" y="112" text-anchor="middle" font-size="11" fill="#64748b">ŷ = (1/B)Σ ŷ_b</text>
+  <text x="530" y="105" font-size="20" fill="#2563eb">→</text>
+  <rect x="560" y="70" width="120" height="60" rx="10" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="620" y="105" text-anchor="middle" font-size="14" fill="#065f46">Final ŷ</text>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>ŷ = (1/B) Σ ŷ_b &nbsp; (average of B trees)</li><li>OOB error ≈ cross-validation estimate</li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Random Forest — Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">What is Random Forest and how does it extend bagging?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest Regression is an ensemble method that combines hundreds of decision trees, each trained on a bootstrap sample with random feature subsets at every split, and averages their predictions to produce a stable, low-variance regression estimate.</div><div class="ans-formula"><code>ŷ = (1/B) Σ_{b=1}^{B} T_b(x)</code></div><p class="ans-p">Each tree in the forest is grown independently on a bootstrap sample drawn with replacement from the training data. At every split, only a random subset of features—controlled by <code>max_features</code>—is considered, which decorrelates trees that would otherwise make similar splits on the strongest predictors.</p><p class="ans-p">The final prediction is the arithmetic mean of all tree outputs: <code>ŷ = (1/B) Σ ŷ_b</code>. This bagging strategy dramatically reduces variance compared to a single deep tree while preserving the ability to capture non-linear interactions and threshold effects in tabular data.</p><p class="ans-p">Random Forest is a strong default for structured regression problems because it requires minimal preprocessing, handles mixed feature types, and is relatively robust to hyperparameter choices once a reasonable number of trees and depth constraints are set.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Bootstrap aggregating (bagging) reduces prediction variance without heavy tuning.</li><li>Random feature subsets at each split decorrelate individual trees.</li><li>Final output is the mean of all tree predictions, smoothing step-function outputs.</li><li>Handles numeric and encoded categorical features without scaling.</li><li>Parallel tree construction makes training efficient on multi-core hardware.</li><li>Individual trees may overfit; the ensemble typically generalizes well.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Think of Random Forest as a committee of decision trees that vote by averaging—diversity among trees is what makes the ensemble reliable.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">How does random feature subset selection at each split reduce correlation among trees?</div>
+  <div class="ans-body"><div class="ans-overview">The <strong>max_features</strong> hyperparameter controls how many randomly selected features are eligible at each split, trading individual tree strength for ensemble diversity in Random Forest Regression.</div><p class="ans-p">At every node, the algorithm draws a random subset of <code>max_features</code> predictors and finds the best split only among those candidates. When <code>max_features</code> equals the total number of features, trees behave like standard bagged trees with no additional randomization beyond bootstrap sampling.</p><p class="ans-p">Lower values increase randomness and reduce correlation between trees, which often improves out-of-bag error and test performance on noisy high-dimensional datasets. However, setting <code>max_features</code> too low weakens each individual tree, potentially increasing bias if important predictors are rarely available at splits.</p><p class="ans-p">For regression, common choices include one-third of all features <code>p/3</code>, the square root <code>√p</code>, or <code>log2(p)</code>. Cross-validation or randomized search over this parameter is recommended rather than relying on library defaults alone.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><code>max_features</code> limits the feature pool considered at each split.</li><li>Lower values increase tree diversity but may weaken individual trees.</li><li>Regression defaults often use p/3 or all features depending on implementation.</li><li>Tune via cross-validation alongside max_depth and min_samples_leaf.</li><li>Particularly important when many weak or redundant features exist.</li><li>Extreme randomization (max_features=1) defines Extra Trees regressors.</li></ul><div class="ans-example"><strong>Example:</strong> With 30 predictors and max_features=10, each split randomly selects 10 features before choosing the best threshold—ensuring no single dominant feature drives every tree identically.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">What is the out-of-bag (OOB) error estimate?</div>
+  <div class="ans-body"><div class="ans-overview">Out-of-bag (OOB) error provides a free internal validation estimate for Random Forest Regression by scoring each sample using only trees that did not include it in their bootstrap training set.</div><p class="ans-p">Because each bootstrap sample contains roughly 63% unique training points, about 37% of samples are left out of any given tree. These OOB samples act as a natural holdout set for that tree. Aggregating predictions across all trees where a sample was OOB yields an unbiased-ish estimate of generalization error without a separate validation split.</p><p class="ans-p">OOB RMSE or R² stabilizes as <code>n_estimators</code> increases, making it useful for deciding when adding more trees stops improving performance. It correlates well with cross-validated error on i.i.d. data, though it can be optimistic under temporal leakage or strong distribution shift.</p><p class="ans-p">OOB error should complement—not replace—proper held-out test evaluation and domain-appropriate cross-validation when data has group structure, time ordering, or other dependencies.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Each sample is OOB for roughly 37% of trees in the forest.</li><li>OOB prediction uses only trees that did not train on that sample.</li><li>Provides validation-like feedback during training at no extra data cost.</li><li>Stabilizes as the number of trees increases.</li><li>Can be optimistic if bootstrap breaks important data structure.</li><li>Monitor OOB RMSE to detect when more trees stop helping.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> OOB error is a convenient early stopping signal for tree count, but always confirm on a proper holdout or time-aware validation scheme.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">How is the final prediction aggregated in Random Forest regression?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest regression predictions are formed by averaging the constant leaf-value outputs of all constituent trees, producing a smoother step function than any single tree alone.</div><div class="ans-formula"><code>ŷ(x) = (1/B) Σ_{b=1}^{B} mean(y | leaf_b(x))</code></div><p class="ans-p">Each regression tree outputs the mean target value of training samples reaching its terminal leaf. When many trees with different bootstrap samples and split randomization contribute, their leaf means differ across the feature space, and averaging them reduces the jaggedness of individual tree surfaces.</p><p class="ans-p">Increasing <code>n_estimators</code> lowers the variance of this average without substantially changing bias once trees are deep enough to capture structure. However, the ensemble still cannot extrapolate beyond the range of training targets because every tree prediction is bounded by training leaf means.</p><p class="ans-p">For deployment, batch scoring cost scales linearly with the number of trees, so balance accuracy gains against latency requirements when choosing forest size.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Individual trees predict piecewise-constant leaf means.</li><li>Ensemble averaging reduces variance of the step-function surface.</li><li>More trees improve stability until OOB or CV error plateaus.</li><li>Predictions remain within the convex hull of training target values.</li><li>Scoring latency grows linearly with n_estimators.</li><li>Soft averaging is the default; no weighted voting needed for regression.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">Key hyperparameters: n_estimators, max_features, max_depth — effects?</div>
+  <div class="ans-body"><div class="ans-overview">Key Random Forest regression hyperparameters—<strong>n_estimators</strong>, <strong>max_features</strong>, <strong>max_depth</strong>, and <strong>min_samples_leaf</strong>—control ensemble size, tree diversity, and individual tree complexity.</div><p class="ans-p"><code>n_estimators</code> sets the number of trees. More trees almost always reduce variance; Random Forests rarely overfit from adding trees alone. <code>max_depth</code> and <code>min_samples_leaf</code> constrain how complex each tree can become and are the primary levers against overfitting at the individual-tree level.</p><p class="ans-p"><code>max_features</code> governs split-time randomization, while <code>min_samples_split</code> and <code>min_samples_leaf</code> prevent splits on tiny noisy subsets. <code>n_jobs=-1</code> enables parallel training across CPU cores.</p><p class="ans-p">Efficient tuning typically uses <strong>RandomizedSearchCV</strong> or Bayesian optimization over log-uniform ranges for tree count and integer ranges for depth and leaf constraints, evaluated with cross-validated RMSE or MAE aligned to business cost.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><code>n_estimators</code>: more trees reduce variance; 100–500 is typical.</li><li><code>max_depth</code>: primary complexity control; shallow trees generalize better.</li><li><code>min_samples_leaf</code>: prevents tiny leaves that memorize noise.</li><li><code>max_features</code>: tune for high-dimensional or correlated feature sets.</li><li>Use RandomizedSearchCV rather than exhaustive grid for large spaces.</li><li>Set n_jobs=-1 for parallel training on multi-core machines.</li></ul><div class="ans-example"><strong>Example:</strong> A reasonable starting grid: n_estimators=200, max_depth=12, min_samples_leaf=5, max_features='sqrt' or 0.33, then refine via CV.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">Why is Random Forest less prone to overfitting than a single deep tree?</div>
+  <div class="ans-body"><div class="ans-overview">Averaging many moderately deep trees reduces regression variance through the bias-variance tradeoff without requiring as much regularization tuning as a single standalone decision tree.</div><p class="ans-p">A single deep regression tree has low bias but high variance—it memorizes training noise through many small leaves. Bootstrap aggregation draws different training subsets for each tree, so their errors partially cancel when averaged, shrinking variance while keeping the non-linear modeling capacity of deep trees.</p><p class="ans-p">Unlike boosting, which sequentially corrects residuals and can overfit if not regularized, Random Forest variance decreases monotonically as more trees are added. Individual trees may still overfit their bootstrap sample, but the ensemble prediction remains stable.</p><p class="ans-p">Practical implication: prioritize constraining individual tree depth and leaf size first, then increase tree count until OOB or CV error plateaus rather than aggressively limiting the number of trees.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Bagging targets variance reduction; boosting targets bias reduction.</li><li>Individual trees may overfit bootstrap samples; ensemble still generalizes.</li><li>Adding trees rarely hurts RF regression performance.</li><li>Tree depth and leaf constraints remain essential regularization tools.</li><li>Compare train vs OOB RMSE to diagnose remaining overfitting.</li><li>Ensemble smoothing produces more stable predictions than a single tree.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> More trees fix variance; max_depth and min_samples_leaf fix individual-tree overfitting.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">How do you compute feature importance in Random Forest?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest feature importance quantifies predictor influence via <strong>mean decrease in impurity (MDI)</strong> or the more reliable <strong>permutation importance</strong> method.</div><p class="ans-p">MDI accumulates the total reduction in node impurity (MSE for regression) attributable to each feature across all splits and all trees, normalized by the number of trees. It is fast to compute but can be biased toward continuous features with many distinct values and can spread importance across correlated predictors.</p><p class="ans-p">Permutation importance measures the increase in prediction error when a feature's values are randomly shuffled while others remain fixed. This model-agnostic approach better reflects actual predictive contribution on held-out data but is slower and can be unstable when features are strongly correlated.</p><p class="ans-p">For instance-level explanations, SHAP values decompose individual predictions into additive feature contributions, complementing global importance rankings for stakeholder communication.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>MDI (Gini/MSE decrease): fast, computed during training, can be biased.</li><li>Permutation importance: shuffle feature, measure error increase on validation.</li><li>Correlated features share MDI importance unpredictably.</li><li>SHAP provides local and global explanations for individual predictions.</li><li>Validate top features with domain experts and ablation studies.</li><li>Do not treat importance as causal evidence without further analysis.</li></ul><div class="ans-example"><strong>Example:</strong> If shuffling 'store_traffic' increases RMSE by 15% while shuffling 'day_of_week' increases it by 2%, traffic is far more critical to prediction accuracy on the validation set.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">What are limitations of default Gini/MSE-based feature importance?</div>
+  <div class="ans-body"><div class="ans-overview">Mean decrease in impurity importance has known limitations—favoring high-cardinality continuous features and splitting importance among correlated predictors—that practitioners must account for when interpreting results.</div><p class="ans-p">Features with many unique values offer more split candidates, so MDI tends to rank them higher even when their true predictive power is modest. Binary or low-cardinality features may appear less important despite being equally informative for generalization.</p><p class="ans-p">When two features are highly correlated, the forest may use either one at splits; MDI then divides credit between them arbitrarily based on which happened to be selected in random feature subsets. Neither feature may show the combined importance they deserve.</p><p class="ans-p">Best practice: report permutation importance alongside MDI, remove redundant features before interpretation, and confirm findings with partial dependence plots or ablation experiments that drop top features and measure CV error change.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>MDI favors features with many possible split points.</li><li>Correlated predictors receive diluted or unstable importance scores.</li><li>Permutation importance is preferred for unbiased global ranking.</li><li>Ablation (drop feature, measure CV drop) validates true contribution.</li><li>Importance does not imply causal direction or business actionability.</li><li>Combine statistical importance with domain knowledge review.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Never rely on MDI alone—cross-check with permutation importance and expert review.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">Compare Random Forest regression to Gradient Boosting (high level).</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest and Gradient Boosting are both tree ensembles, but RF trains trees in parallel with bagging while GB builds trees sequentially to correct residual errors.</div><p class="ans-p">Random Forest reduces variance by averaging diverse, independently trained trees. It tolerates more trees without overfitting, requires less hyperparameter tuning, and parallelizes naturally. It is an excellent default when you need a robust baseline quickly.</p><p class="ans-p">Gradient Boosting (XGBoost, LightGBM, CatBoost) fits each new tree to the negative gradient of the loss, targeting remaining bias. With careful tuning of learning rate, depth, and regularization, boosting often achieves lower error on structured tabular data but is more sensitive to hyperparameters and sequential training cost.</p><p class="ans-p">Choose RF when you prioritize stability, parallel speed, and minimal tuning; choose boosting when maximum predictive accuracy justifies more experimentation and monitoring.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>RF: parallel bagging, variance reduction, robust to n_estimators.</li><li>GB: sequential boosting, bias reduction, often higher accuracy with tuning.</li><li>RF harder to overfit by adding trees; GB can overfit without regularization.</li><li>RF trains faster in parallel; GB is sequential but highly optimized libraries exist.</li><li>Try both on tabular regression benchmarks before committing.</li><li>RF better when training data is noisy or tuning budget is limited.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">Does Random Forest require feature scaling?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest regression does <strong>not require feature scaling</strong> because axis-aligned splits on individual features are invariant to monotonic transformations of those features.</div><p class="ans-p">Decision trees compare each feature to threshold values independently. Multiplying a feature by a constant shifts split thresholds proportionally without changing the partition of the feature space. Therefore StandardScaler or MinMaxScaler is unnecessary when RF is the only algorithm in the pipeline.</p><p class="ans-p">Scaling still matters if the pipeline mixes RF with distance-based models, neural networks, or regularized linear models, or if you apply PCA before tree training. Consistent preprocessing between training and inference remains essential.</p><p class="ans-p">Log or Box-Cox transforms of skewed targets or features can still help by stabilizing variance and improving split quality even though scaling is not required for correctness.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Tree splits are rank-based; linear scaling does not change split logic.</li><li>No StandardScaler needed for RF-only pipelines.</li><li>Target transforms (log) may still improve model fit on skewed outcomes.</li><li>Scale features if combining RF with other algorithm types in ensembles.</li><li>Apply identical preprocessing at training and inference time.</li><li>Monotonic transforms preserve split structure; non-monotonic may change it.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">How does increasing n_estimators affect bias and variance?</div>
+  <div class="ans-body"><div class="ans-overview">Increasing <strong>n_estimators</strong> in Random Forest regression reduces prediction variance with diminishing returns once out-of-bag or cross-validated error plateaus.</div><p class="ans-p">Each additional tree contributes another bootstrap-trained perspective. As the forest grows, the average prediction converges toward a stable value and OOB RMSE stops improving noticeably. Bias is largely determined by individual tree depth rather than tree count.</p><p class="ans-p">Typical production forests use 100 to 500 trees. Going beyond 500 rarely helps unless data is extremely noisy or trees are heavily constrained. Training and inference time scale linearly with tree count, so profile latency before deploying 1000+ trees.</p><p class="ans-p">Unlike boosting, there is no learning rate—adding trees always reduces variance. The practical limit is computational budget and marginal accuracy gain rather than overfitting risk.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>More trees → lower variance; bias set mainly by max_depth.</li><li>Monitor OOB RMSE to find the plateau point.</li><li>Typical range: 100–500 trees for most tabular problems.</li><li>Training and scoring time scale linearly with n_estimators.</li><li>RF rarely overfits from excessive tree count alone.</li><li>Use early stopping on OOB error to avoid wasted computation.</li></ul><div class="ans-example"><strong>Example:</strong> If OOB RMSE is 12.4 at 100 trees and 12.38 at 500 trees, the extra 400 trees may not justify 5× scoring latency for production.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">What is the typical range for max_features in regression?</div>
+  <div class="ans-body"><div class="ans-overview">Choosing <strong>max_features</strong> for regression involves balancing tree strength against ensemble diversity, with common heuristics including p/3, √p, and log2(p).</div><p class="ans-p">Scikit-learn historically defaulted to using all features for regression trees, but practitioners often get better generalization with fractional values like one-third of predictors. The optimal choice depends on signal-to-noise ratio and feature correlation structure.</p><p class="ans-p">When features are mostly informative and weakly correlated, higher <code>max_features</code> lets each tree find strong splits. When many features are noisy or redundant, lower values force diversity and reduce overfitting to spurious predictors.</p><p class="ans-p">Always cross-validate <code>max_features</code> jointly with <code>max_depth</code> rather than tuning in isolation, since depth and feature randomization interact in controlling bias and variance.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Common choices: p/3, sqrt(p), log2(p), or 'auto' per library version.</li><li>Lower max_features increases diversity on high-dimensional data.</li><li>All features may work when p is small and signal is clean.</li><li>Cross-validate jointly with max_depth and min_samples_leaf.</li><li>Extra Trees uses max_features=1 for maximum randomization.</li><li>Document chosen value and rationale for reproducibility.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">How evaluate Random Forest regression models?</div>
+  <div class="ans-body"><div class="ans-overview">Evaluate Random Forest regression models with <strong>RMSE</strong>, <strong>MAE</strong>, <strong>R²</strong>, OOB error, and diagnostic plots comparing predicted vs actual values.</div><p class="ans-p">RMSE penalizes large errors heavily and is the default split criterion during tree construction. MAE is more robust to outliers in the target and may better reflect business cost when extreme errors are tolerable. Report both on held-out test data.</p><p class="ans-p">R² measures explained variance but can be misleading on skewed targets or when comparing models across different datasets. Cross-validated RMSE or MAE provides a more reliable model selection metric during hyperparameter tuning.</p><p class="ans-p">Supplement scalar metrics with predicted-vs-actual scatter plots, residual histograms, and segment-level error analysis (by region, product line, or time period) to catch systematic bias the global metrics hide.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>OOB RMSE: free internal estimate during training.</li><li>CV-RMSE/MAE: primary metric for hyperparameter selection.</li><li>R² on test set: interpretability of variance explained.</li><li>Plot predicted vs actual to detect systematic under/over-prediction.</li><li>Analyze residuals by segment to find failure modes.</li><li>Compare against a simple linear baseline to justify complexity.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> A good RMSE on average can hide bad errors in important segments—always slice the evaluation.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">Can Random Forest extrapolate beyond training target range?</div>
+  <div class="ans-body"><div class="ans-overview">Random Forest regression <strong>cannot extrapolate</strong> beyond the range of training target values because every tree predicts a mean of observed training outcomes in its leaf.</div><p class="ans-p">Regression trees assign each input to a leaf and return the average target of training samples in that leaf. No leaf mean can exceed the maximum (or fall below the minimum) training target in that region. Averaging many such bounded predictions still produces outputs constrained by the training distribution.</p><p class="ans-p">This limitation matters for forecasting beyond historical ranges—such as predicting salaries above the training maximum, demand during unprecedented growth, or prices in new market conditions. The model will plateau at the highest leaf means it learned.</p><p class="ans-p">Mitigations include log-transforming the target, blending RF with a linear extrapolation component, using physics-based models for out-of-range inputs, or flagging predictions when inputs fall in sparse extrapolation regions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Leaf predictions are means of training targets—bounded by training range.</li><li>Averaging trees does not extend prediction range beyond training data.</li><li>Watch for predictions clustering at min/max training values.</li><li>Log-transform targets to widen effective range on skewed outcomes.</li><li>Linear or domain models may be needed for true extrapolation.</li><li>Flag and review predictions in sparse or out-of-range feature regions.</li></ul><div class="ans-example"><strong>Example:</strong> If maximum training salary was $250K, RF will never predict $400K for executive roles—it will cap near the highest leaf mean observed.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">What is the role of bootstrap sampling in Random Forest?</div>
+  <div class="ans-body"><div class="ans-overview">Bootstrap sampling draws <strong>n samples with replacement</strong> from the training set for each tree, leaving roughly 37% of samples out-of-bag for internal validation.</div><div class="ans-formula">Each bootstrap: draw n samples with replacement from training set of size n.</div><p class="ans-p">Each tree sees a different bootstrap replicate of the training data. Some original samples appear multiple times while others are absent from that tree's training set. On average, each bootstrap contains about 63.2% unique samples, creating diversity among trees.</p><p class="ans-p">Samples not included in a given tree's bootstrap are OOB for that tree. Aggregating OOB predictions across the forest provides a built-in validation mechanism. Subsampling without replacement (used in Extra Trees and some large-scale implementations) modifies these proportions slightly but preserves the bagging principle.</p><p class="ans-p">Bootstrap assumes training samples are i.i.d. For time series or grouped data, random bootstrap breaks structure—use time-aware resampling or blocked cross-validation instead.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Bootstrap: sample n rows with replacement per tree.</li><li>~63% unique samples per bootstrap replicate on average.</li><li>~37% OOB samples per tree enable internal error estimation.</li><li>Sampling with replacement creates tree diversity.</li><li>Not appropriate for temporal or grouped data without modification.</li><li>Extra Trees may use full dataset with extra random splits instead.</li></ul></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Random Forest — Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">TechNova RF model for energy consumption: OOB error flat after 100 trees but train error still drops. Interpret.</div>
+  <div class="ans-body"><div class="ans-overview">When OOB error flatlines after 100 trees but training error keeps dropping in this scenario, the ensemble has <strong>converged for generalization</strong>—additional trees add little predictive value.</div><p class="ans-p">Training RMSE can continue decreasing slightly as more trees average over finer bootstrap variations, but this reflects fitting noise rather than improved generalization. The OOB estimate, which uses only trees that did not see each sample, is the reliable signal for when to stop adding trees.</p><p class="ans-p">For CloudMetrics deployment, 100 trees is likely sufficient if OOB RMSE has plateaued. Document the OOB curve showing convergence and confirm on a held-out test set that test RMSE matches OOB within expected sampling variation.</p><p class="ans-p">Monitor production error rather than training error in retraining pipelines. Set a policy to add trees only when OOB or rolling validation RMSE improves by a meaningful margin.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Flat OOB RMSE means ensemble variance reduction has converged.</li><li>Declining train error alone is not a reason to add more trees.</li><li>100 trees is often enough when OOB has stabilized.</li><li>Confirm convergence on held-out test data before deployment.</li><li>Track OOB, not training RMSE, in automated retraining jobs.</li><li>Extra trees increase latency without generalization benefit.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Stop adding trees when OOB plateaus—training error will keep improving slightly regardless.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">In logistics, permutation importance ranks &#x27;timestamp&#x27; highest — likely leakage. How detect and fix?</div>
+  <div class="ans-body"><div class="ans-overview">When 'timestamp' ranks highest in feature importance for logistics, it likely indicates <strong>target leakage</strong>—the feature encodes post-outcome information unavailable at prediction time.</div><p class="ans-p">Timestamps recorded after the target event—such as claim closure date predicting claim severity, or order delivery time predicting order value at checkout—leak future information into the model. RF will exploit this aggressively, producing unrealistically strong validation metrics that collapse in production.</p><p class="ans-p">Audit all top-ranked features with permutation importance and domain review. Remove any feature not knowable at the moment of prediction. Replace absolute timestamps with derived features like hour-of-day or days-since-account-open if they are legitimately available at inference time.</p><p class="ans-p">Rebuild the project's model after removing leaky features and compare the new realistic performance to the inflated baseline. Document the feature whitelist approved for production scoring.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High timestamp importance is a classic leakage red flag.</li><li>Only include features available at prediction time.</li><li>Permutation importance audit on all top-10 features.</li><li>Remove post-outcome timestamps before retraining.</li><li>Realistic metrics post-fix may look much worse—that is expected.</li><li>Maintain a production feature whitelist with approval workflow.</li></ul><div class="ans-example"><strong>Example:</strong> Using 'claim_settled_date' to predict 'claim_amount_at_filing' leaks settlement timing that implies amount information.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">RF RMSE beats linear model but SHAP shows non-smooth jagged effects. Accept for pricing?</div>
+  <div class="ans-body"><div class="ans-overview">Non-smooth, step-like SHAP effects from Random Forest are expected due to the piecewise-constant nature of tree predictions—not necessarily a model failure if RMSE is acceptable.</div><p class="ans-p">Each tree partitions feature space into axis-aligned rectangles with constant predictions. SHAP and partial dependence plots therefore show jagged, discontinuous relationships rather than smooth curves. This is a structural property of tree ensembles, not a bug in the explanation method.</p><p class="ans-p">If CloudMetrics stakeholders require smooth dose-response curves—for regulatory presentation or customer-facing tools—consider supplementing RF with a Generalized Additive Model (GAM) or reporting binned partial dependence with confidence bands rather than raw SHAP line plots.</p><p class="ans-p">When RMSE meets business requirements, document the step-function limitation explicitly and focus explanations on ranked feature importance and direction of effect in broad bins rather than precise marginal slopes.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Jagged SHAP/PDP curves are inherent to tree model structure.</li><li>Acceptable if overall RMSE and segment errors meet targets.</li><li>GAM or spline models provide smooth alternatives when required.</li><li>Bin features for smoother stakeholder-facing visualizations.</li><li>Report broad directional effects rather than precise derivatives.</li><li>Document non-smoothness as a known model limitation.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">sets max_features=1 (extremely randomized trees). When might this help high-dimensional data?</div>
+  <div class="ans-body"><div class="ans-overview">Setting <strong>max_features=1</strong> (Extremely Randomized Trees) can help with high-dimensional noisy data by forcing maximum split randomization.</div><p class="ans-p">Extra Trees evaluates a single randomly chosen feature at each split with a random threshold, rather than searching all features for the optimal split. This extreme randomization reduces overfitting to noisy predictors and decorrelates trees even more than standard Random Forest.</p><p class="ans-p">For logistics datasets with hundreds of weak or redundant features, try <code>ExtraTreesRegressor</code> with <code>max_features=1</code> and compare OOB RMSE to standard RF. The trade-off is weaker individual trees, which may increase bias on low-noise problems with few strong predictors.</p><p class="ans-p">Cross-validate against standard RF with max_features=p/3 to determine which randomization level generalizes better on your specific data.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>max_features=1 defines Extra Trees-level randomization.</li><li>Each split uses one random feature with a random threshold.</li><li>Reduces overfitting on high-dimensional noisy feature spaces.</li><li>Try sklearn ExtraTreesRegressor as an alternative to RandomForestRegressor.</li><li>May increase bias when few strong features dominate signal.</li><li>Compare OOB/CV RMSE against standard RF before deploying.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">Predicting salary with RF; predictions capped at training max. Business needs above-range estimates.</div>
+  <div class="ans-body"><div class="ans-overview">When salary predictions cap at the training maximum, this reveals Random Forest's <strong>inability to extrapolate</strong>—a structural limitation requiring mitigation for high earners.</div><p class="ans-p">Executive compensation or top-percentile earners fall in leaf regions where the highest training salaries set the prediction ceiling. RF will never predict above the maximum observed in those leaves regardless of credentials or experience signals.</p><p class="ans-p">For CloudMetrics, flag predictions that hit the training maximum boundary and route them to a separate model segment, linear extrapolation component, or manual review workflow. Log-transforming salary before training can compress the range and improve fit across income levels, though extrapolation limits remain.</p><p class="ans-p">Communicate to stakeholders that RF provides reliable interpolation within the training distribution but should not be trusted for out-of-range compensation forecasting without augmentation.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Predictions bounded by maximum training target in each region.</li><li>Flag predictions at or near training maximum as low-confidence.</li><li>Segment model or manual review for executive compensation.</li><li>Log-transform target may improve fit but not true extrapolation.</li><li>Blend with linear model for out-of-range inputs if needed.</li><li>Document ceiling behavior in model risk documentation.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">1000 trees, scoring latency too high for API. Reduce trees or depth — tradeoffs?</div>
+  <div class="ans-body"><div class="ans-overview">When 1000 trees make CloudMetrics scoring too slow, reduce <code>n_estimators</code> to the OOB plateau, constrain <code>max_depth</code>, and enable parallel training with <code>n_jobs=-1</code>.</div><p class="ans-p">Profile inference latency on production hardware. If scoring 1000 trees exceeds SLA, check OOB RMSE at 100, 200, and 500 trees—often performance plateaus well before 1000. Deploying fewer trees with 1–2% RMSE trade-off may be acceptable.</p><p class="ans-p">Limiting <code>max_depth</code> to 8–15 reduces both training and inference time per tree while maintaining most ensemble accuracy. Shallow trees also improve interpretability and reduce memory footprint.</p><p class="ans-p">For very large datasets, consider histogram-based Random Forest implementations or model distillation to a smaller forest or linear model trained on RF soft predictions.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Reduce n_estimators to OOB plateau point—often 100–300.</li><li>Set max_depth=8–15 for faster trees with minimal accuracy loss.</li><li>Use n_jobs=-1 for parallel training across CPU cores.</li><li>Profile batch scoring latency on production infrastructure.</li><li>Accept small RMSE increase for 5–10× speed improvement if needed.</li><li>Consider histogram RF or model compression for large-scale deployment.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">Two RF models: one with max_depth=None, one max_depth=8. Validation similar, choose for production?</div>
+  <div class="ans-body"><div class="ans-overview">When two Random Forest configurations achieve similar validation RMSE in this scenario, prefer <strong>shallower max_depth=8</strong> for production stability, speed, and maintainability.</div><p class="ans-p">Unlimited depth trees can memorize bootstrap noise in individual leaves while the ensemble average still generalizes. However, deep trees increase scoring latency, memory usage, and explanation complexity without meaningful accuracy gains when validation metrics are equivalent.</p><p class="ans-p">For CloudMetrics production, max_depth=8 provides a good balance—capturing main interaction effects while keeping each tree interpretable enough for SHAP analysis and regulatory review. Shallower forests also retrain faster in scheduled pipelines.</p><p class="ans-p">Document the chosen configuration with validation curves showing equivalent performance between deep and shallow options, justifying the simpler model on operational grounds.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Similar CV RMSE means depth reduction is low-risk.</li><li>Shallow trees (max_depth=8) score faster and use less memory.</li><li>Unlimited depth individual trees add complexity without ensemble benefit.</li><li>Easier to explain and maintain in production pipelines.</li><li>Retraining completes faster with constrained depth.</li><li>Document performance parity when choosing simpler configuration.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">Temporal data: random row bootstrap breaks time order. Correct RF setup for forecasting?</div>
+  <div class="ans-body"><div class="ans-overview">For temporal forecasting in logistics, standard bootstrap Random Forest breaks temporal order—use <strong>TimeSeriesSplit</strong> and lag features instead.</div><p class="ans-p">Random bootstrap treats observations as exchangeable, allowing future data to appear in training trees that predict the past. This inflates validation metrics and produces models that fail when deployed forward in time.</p><p class="ans-p">Replace random CV with walk-forward <strong>TimeSeriesSplit</strong>: train on past windows, validate on future slices. Engineer explicit lag features (t-1, t-7, rolling means) and calendar features rather than relying on the forest to infer temporal structure from shuffled rows.</p><p class="ans-p">in this scenario, consider specialized time-series models (ARIMA, Prophet, temporal boosting) as baselines. If RF is retained, never shuffle time-ordered data and monitor rolling-window RMSE in production.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Standard bootstrap violates temporal causality in forecasting.</li><li>Use TimeSeriesSplit or walk-forward validation exclusively.</li><li>Engineer lag and rolling-window features explicitly.</li><li>Never shuffle rows in time-series training pipelines.</li><li>Monitor rolling-window RMSE on recent production periods.</li><li>Compare against dedicated time-series baselines.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Random Forest does not understand time—encode temporal structure in features and validation.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Feature &#x27;store_id&#x27; has 5000 levels. RF handles it but importance noisy. Alternatives?</div>
+  <div class="ans-body"><div class="ans-overview">With 5000 <code>store_id</code> levels in logistics, Random Forest handles high-cardinality categoricals via label encoding or target encoding with cross-validation.</div><p class="ans-p">Tree models split on integer-encoded category codes by searching subset partitions of categories—not by assuming ordinality. Label encoding is therefore valid for RF despite being inappropriate for linear models. One-hot encoding 5000 stores creates sparse high-dimensional data that slows training without benefit.</p><p class="ans-p">Target encoding (replacing category with mean target per category) can improve signal but must use out-of-fold encoding inside cross-validation to prevent leakage. Monitor whether importance concentrates on store_id—which may indicate overfitting to store-specific noise rather than generalizable patterns.</p><p class="ans-p">For CloudMetrics, validate that store-level predictions generalize to new stores via group-based cross-validation holding out entire stores from training.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Label encoding works for trees—splits are subset-based, not ordinal.</li><li>One-hot encoding 5000 levels is impractical and unnecessary.</li><li>Target encoding requires out-of-fold computation to avoid leakage.</li><li>Use group CV holding out entire stores for generalization testing.</li><li>High store_id importance may indicate memorization, not signal.</li><li>Monitor prediction stability for new/unseen store locations.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">Cross-validation RMSE variance high across folds. RF instability sources?</div>
+  <div class="ans-body"><div class="ans-overview">High cross-validation variance in this scenario indicates unstable data, small sample sizes, or noisy features—address with stronger tree constraints and more trees.</div><p class="ans-p">When CV RMSE swings widely across folds, the model is sensitive to which samples appear in training. Common causes include small datasets, heavy-tailed targets with influential outliers, or many weak features that randomly appear important in different bootstrap samples.</p><p class="ans-p">Increase <code>min_samples_leaf</code> to 10–20 to prevent small noisy leaves. Add more trees (300–500) to stabilize the ensemble average. Consider feature selection to remove low-signal predictors that introduce variance.</p><p class="ans-p">Report confidence intervals via bootstrap aggregation of CV fold metrics. For CloudMetrics, use group-stratified CV if observations cluster by customer, store, or region to avoid optimistic estimates.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High CV variance signals instability, not necessarily bad mean performance.</li><li>Increase min_samples_leaf to regularize individual trees.</li><li>More trees stabilize ensemble averaging.</li><li>Remove noisy or redundant features via selection or domain review.</li><li>Use group-stratified CV when data has natural clusters.</li><li>Report bootstrap confidence intervals on CV metrics.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">Partial dependence plot shows unrealistic interaction at data sparse region. Action?</div>
+  <div class="ans-body"><div class="ans-overview">Partial dependence plots showing unrealistic effects in sparse feature regions should not be trusted—always show data density alongside PDP.</div><p class="ans-p">PDP averages predictions across grid values of one feature while marginalizing over others. In regions where few training samples exist, the plot reflects extrapolation across empty feature space where tree leaves may contain very few points with unreliable means.</p><p class="ans-p">Overlay a rug plot or histogram of feature values on the PDP to show where data actually supports the curve. Restrict reporting and business decisions to feature ranges with adequate sample density. Accumulated Local Effects (ALE) plots are less biased in correlated feature regions.</p><p class="ans-p">For CloudMetrics stakeholder presentations, truncate PDP x-axes to the 5th–95th percentile of training data and note that effects outside this range are speculative.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>PDP unreliable where training sample density is low.</li><li>Always overlay data density (rug plot or histogram) on PDP charts.</li><li>ALE plots handle correlated features better than standard PDP.</li><li>Restrict reporting to supported feature value ranges.</li><li>Do not make business decisions based on sparse-region PDP effects.</li><li>Truncate visualizations to 5th–95th percentile of feature values.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">TechNova wants uncertainty bands on RF predictions. Methods beyond point estimate?</div>
+  <div class="ans-body"><div class="ans-overview">When CloudMetrics requires prediction uncertainty intervals, standard Random Forest point predictions are insufficient—use quantile RF, conformal prediction, or bootstrap aggregation.</div><p class="ans-p">Scikit-learn RandomForestRegressor outputs point estimates only. Quantile Regression Forests extend the idea by tracking the full conditional distribution in leaves, yielding prediction intervals. Libraries like <code>quantile-forest</code> or custom leaf-value distributions provide this capability.</p><p class="ans-p">Conformal prediction wraps any RF regressor to produce distribution-free intervals with guaranteed coverage under exchangeability assumptions. Jackknife-after-bootstrap estimates variance by retraining on bootstrap subsamples and measuring prediction spread.</p><p class="ans-p">in this scenario, communicate interval width to end users—wide intervals in sparse regions indicate honest uncertainty. Calibrate interval coverage on held-out data before deployment.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Standard RF provides point estimates only—no native intervals.</li><li>Quantile RF tracks conditional distributions in leaf nodes.</li><li>Conformal prediction adds distribution-free coverage guarantees.</li><li>Jackknife-after-bootstrap estimates prediction variance.</li><li>Validate interval coverage (e.g., 90% intervals contain 90% of test points).</li><li>Communicate uncertainty width to downstream decision-makers.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">Hyperparameter grid: n_estimators vs max_depth — which tune first and why?</div>
+  <div class="ans-body"><div class="ans-overview">Efficient Random Forest hyperparameter tuning prioritizes <strong>max_depth</strong> first, then <strong>n_estimators</strong>, then <strong>max_features</strong>.</div><p class="ans-p"><code>max_depth</code> and <code>min_samples_leaf</code> control individual tree complexity and have the largest impact on bias and overfitting. Tune these first using cross-validated RMSE with a reasonable fixed tree count (200).</p><p class="ans-p">Once depth is set, increase <code>n_estimators</code> until OOB error plateaus—this is cheap regularization. Finally tune <code>max_features</code> for datasets with many features or high correlation, since its effect depends on the depth constraint already in place.</p><p class="ans-p"><strong>RandomizedSearchCV</strong> over joint distributions is more efficient than full grid search. Use 50–100 random combinations with 5-fold CV rather than exhaustive grids over all three parameters.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Step 1: tune max_depth and min_samples_leaf (biggest complexity lever).</li><li>Step 2: increase n_estimators until OOB RMSE plateaus.</li><li>Step 3: tune max_features for high-dimensional data.</li><li>Use RandomizedSearchCV with 50–100 iterations.</li><li>Fix n_estimators=200 during depth tuning for speed.</li><li>Parameters interact—joint randomized search beats sequential one-at-a-time.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">After deployment, OOB error rises but holdout stable. Which monitor for logistics?</div>
+  <div class="ans-body"><div class="ans-overview">When OOB error rises in logistics but holdout performance stays stable, OOB may be sensitive to recent bootstrap randomness—monitor holdout on a recent data slice.</div><p class="ans-p">OOB estimates fluctuate with random seed and bootstrap sampling noise, especially on non-stationary data where recent observations differ from the historical bulk. A rising OOB trend does not always indicate model degradation if forward holdout remains stable.</p><p class="ans-p">Track rolling-window RMSE on the most recent 30–90 days of CloudMetrics data as the primary production health metric. Implement feature drift detection (PSI, KS tests) on top input features to catch distribution shift before error spikes.</p><p class="ans-p">Schedule the project's model retraining on a rolling window rather than the full historical corpus, and maintain champion/challenger comparison before promoting retrained models.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>OOB can fluctuate without indicating true model degradation.</li><li>Monitor holdout RMSE on recent time slices as primary signal.</li><li>Implement feature drift detection (PSI) on top predictors.</li><li>Use rolling-window retraining instead of full-history refits.</li><li>Champion/challenger deployment before model promotion.</li><li>Document OOB vs holdout divergence in model monitoring dashboards.</li></ul></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Random Forest — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">Compare RF vs single regression tree for interpretability request from regulator.</div>
+  <div class="ans-body"><div class="ans-overview">When regulators require interpretability for CloudMetrics, supplement Random Forest with exported rules from a surrogate single tree, SHAP summaries, and comparison to an interpretable baseline.</div><p class="ans-p">Random Forest is inherently a black-box ensemble of hundreds of rules. For regulatory submissions, provide SHAP summary plots showing global feature direction and magnitude, plus 2–3 local SHAP explanations for representative predictions.</p><p class="ans-p">Train a shallow decision tree (max_depth=4) as a surrogate model approximating RF predictions—export its IF-THEN rules as human-readable policy documentation. Compare RF performance against the interpretable baseline (linear regression or scorecard) and document the accuracy-interpretability trade-off.</p><p class="ans-p">in this scenario, prepare adverse-action-style explanations listing top 3–5 features driving each individual prediction with their directional effect, even if the underlying model is RF.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Export shallow surrogate tree rules for human-readable policy docs.</li><li>SHAP summary + local explanations for global and instance-level insight.</li><li>Compare RF accuracy against linear/scorecard interpretable baseline.</li><li>Document accuracy-interpretability trade-off for regulators.</li><li>Provide top 3–5 feature reasons for individual predictions.</li><li>Maintain model documentation with feature definitions and limitations.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Regulators accept RF when paired with rigorous explanation artifacts—not raw feature importance alone.</div></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>

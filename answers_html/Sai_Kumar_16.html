@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — Decision Tree — Regression</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>Decision Tree — Regression</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">Decision Tree — Regression — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 220" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <rect x="310" y="10" width="100" height="40" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="360" y="35" text-anchor="middle" font-size="12" fill="#1e40af">MSE Split</text>
+  <line x1="360" y1="50" x2="240" y2="90" stroke="#64748b" stroke-width="2"/>
+  <line x1="360" y1="50" x2="480" y2="90" stroke="#64748b" stroke-width="2"/>
+  <rect x="190" y="90" width="100" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="240" y="115" text-anchor="middle" font-size="11" fill="#1e40af">x &lt; t₁</text>
+  <rect x="430" y="90" width="100" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="480" y="115" text-anchor="middle" font-size="11" fill="#1e40af">x ≥ t₁</text>
+  <rect x="140" y="170" width="90" height="45" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="185" y="190" text-anchor="middle" font-size="10" fill="#92400e">Leaf mean</text>
+  <text x="185" y="205" text-anchor="middle" font-size="10" fill="#92400e">ŷ = 42.5</text>
+  <rect x="260" y="170" width="90" height="45" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="305" y="190" text-anchor="middle" font-size="10" fill="#92400e">Leaf mean</text>
+  <text x="305" y="205" text-anchor="middle" font-size="10" fill="#92400e">ŷ = 78.2</text>
+  <rect x="380" y="170" width="90" height="45" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="425" y="190" text-anchor="middle" font-size="10" fill="#92400e">Leaf mean</text>
+  <text x="425" y="205" text-anchor="middle" font-size="10" fill="#92400e">ŷ = 55.0</text>
+  <rect x="500" y="170" width="90" height="45" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="545" y="190" text-anchor="middle" font-size="10" fill="#92400e">Leaf mean</text>
+  <text x="545" y="205" text-anchor="middle" font-size="10" fill="#92400e">ŷ = 91.3</text>
+  <line x1="240" y1="130" x2="185" y2="170" stroke="#64748b" stroke-width="2"/>
+  <line x1="240" y1="130" x2="305" y2="170" stroke="#64748b" stroke-width="2"/>
+  <line x1="480" y1="130" x2="425" y2="170" stroke="#64748b" stroke-width="2"/>
+  <line x1="480" y1="130" x2="545" y2="170" stroke="#64748b" stroke-width="2"/>
+  <text x="620" y="110" font-size="11" fill="#475569">Minimize</text>
+  <text x="620" y="128" font-size="11" fill="#475569">within-node MSE</text>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>MSE = (1/n) Σ (yᵢ − ȳ)²</li><li>Leaf prediction: ŷ = mean(y) in leaf</li><li>Split: maximize variance reduction</li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Decision Tree — Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">How does a decision tree perform regression?</div>
+  <div class="ans-body"><div class="ans-overview">Regression trees predict the mean target value of training samples that fall into each leaf region.</div><p class="ans-p">Like classification trees, regression trees recursively partition feature space using axis-aligned splits. Instead of maximizing class purity, each split minimizes the variance of the target variable within child nodes — equivalent to minimizing mean squared error (MSE).</p><p class="ans-p">Every leaf stores the average (mean) of target values for training samples reaching that leaf. All new samples following the same root-to-leaf path receive identical predictions. The result is a <strong>piecewise constant</strong> function: flat prediction surfaces within each region.</p><p class="ans-p">Regression trees are non-parametric and make no assumption about linear relationships. They excel when the target depends on thresholds, interactions, or heterogeneous subgroups in tabular data.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Leaf prediction = mean(y) for training samples in that leaf.</li><li>Splits minimize within-node variance (MSE) at each step.</li><li>Output is a step function — constant within each region.</li><li>Non-parametric: no fixed functional form assumed.</li><li>No feature scaling required for split decisions.</li></ul><div class="ans-example"><strong>Example:</strong> A home-price tree might predict $280K for all homes with sqft < 1500 AND age < 10, because $280K is the mean price of training homes in that leaf.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Regression trees divide feature space into boxes and predict the average target in each box.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">What splitting criterion is used for regression trees (MSE, MAE, Friedman)?</div>
+  <div class="ans-body"><div class="ans-overview">The primary split criterion for regression trees is minimizing mean squared error (MSE) within nodes.</div><div class="ans-formula">MSE = (1/n) Σ (yᵢ − ȳ_node)² | Choose split maximizing weighted MSE decrease</div><p class="ans-p">At each candidate split, the algorithm computes the MSE of the target in the parent node and in each child. MSE equals the average squared deviation from the node mean: <code>MSE = (1/n) Σ (yᵢ − ȳ)²</code>. The split with the largest weighted MSE reduction is chosen.</p><p class="ans-p">Minimizing MSE is equivalent to maximizing variance reduction — splits that create children with tightly clustered target values are preferred. The process stops when no split improves the criterion beyond a threshold or when stopping rules (max_depth, min_samples_leaf) trigger.</p><p class="ans-p">sklearn also supports <code>criterion='absolute_error'</code> (MAE) and <code>criterion='friedman_mse'</code> (used in gradient boosting). MSE is the default and most common choice for standard regression trees.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Default criterion: minimize MSE = average squared deviation from leaf mean.</li><li>MSE reduction = Var(parent) − weighted Var(children).</li><li>MAE criterion available — more robust to outliers.</li><li>Friedman MSE used in gradient boosting for improved split quality.</li><li>Weighted by sample count in each child node.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Regression trees greedily split to make target values in each child node as similar as possible.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">How is the prediction made at a leaf node in regression trees?</div>
+  <div class="ans-body"><div class="ans-overview">Every leaf in a regression tree stores the mean target value of its training samples.</div><p class="ans-p">After training, each leaf contains a subset of training observations. The leaf's prediction is <code>ŷ = mean(y_train in leaf)</code>. Every test sample routed to that leaf receives this same value — there is no interpolation between neighboring leaves.</p><p class="ans-p">This step-function behavior means two similar inputs in different leaves can receive very different predictions. Conversely, all diverse inputs landing in the same leaf share one average — which stabilizes predictions when the leaf has many samples but creates coarse approximations when the leaf is small.</p><p class="ans-p">The leaf mean is the prediction that minimizes MSE for all points in that region, making it the optimal constant predictor within each partition.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Leaf value = arithmetic mean of training targets in that leaf.</li><li>All test points on the same path get identical predictions.</li><li>No interpolation — predictions jump at leaf boundaries.</li><li>Small leaves → predictions driven by few samples (high variance).</li><li>Leaf mean minimizes MSE among all constant predictors for that region.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> A regression tree predicts the average y in each region — not a line, but a flat surface per leaf.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">What is variance reduction in regression tree splits?</div>
+  <div class="ans-body"><div class="ans-overview">Variance reduction measures how much a split decreases target variability in child nodes.</div><div class="ans-formula">ΔVar = Var(S) − [ (n_L/n)·Var(S_L) + (n_R/n)·Var(S_R) ]</div><p class="ans-p">For a parent node, compute the variance of the target: <code>Var(parent) = (1/n) Σ (yᵢ − ȳ)²</code>. After a candidate split, compute weighted variance of the left and right children. Variance reduction equals parent variance minus this weighted child variance.</p><p class="ans-p">A good split sends high-target samples one direction and low-target samples the other, creating children with lower internal variance. A useless split (e.g., random partition) produces little variance reduction and should be rejected.</p><p class="ans-p">The algorithm stops splitting a node when no candidate feature/threshold achieves meaningful variance reduction, or when hyperparameter constraints (min_samples_leaf, max_depth) prevent further splits.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Variance reduction = Var(parent) − weighted Var(children).</li><li>Maximize variance reduction ≡ minimize within-node MSE.</li><li>Good splits separate high-y from low-y samples.</li><li>Stop when no split improves the criterion sufficiently.</li><li>Equivalent to minimizing total within-node sum of squared errors.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Each split should make target values in child nodes more homogeneous than the parent.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">How do regression trees handle outliers in the target variable?</div>
+  <div class="ans-body"><div class="ans-overview">Outliers in the target variable pull leaf means toward extreme values when using MSE splitting.</div><p class="ans-p">MSE squares errors, so a single extreme target value (e.g., a $5M home among $300K homes) disproportionately influences split decisions and leaf means. The tree may create dedicated leaves for outliers, destabilizing predictions for similar normal cases.</p><p class="ans-p">Mitigations: use <code>criterion='absolute_error'</code> for MAE-based splitting (more robust, median-like behavior); winsorize or clip extreme targets during preprocessing; increase min_samples_leaf so outlier-only leaves cannot form; or model luxury/outlier segments separately.</p><p class="ans-p">Always investigate whether outliers are data errors or legitimate extreme values before removing them. Domain knowledge should guide the treatment strategy.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>MSE splitting is sensitive to extreme target values.</li><li>Outliers can create small dedicated leaves with distorted means.</li><li>MAE criterion (absolute_error) reduces outlier influence.</li><li>Winsorize, clip, or log-transform skewed targets as preprocessing.</li><li>min_samples_leaf prevents single-outlier leaves.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Extreme target values steer MSE-based trees — use MAE splitting or preprocessing when outliers dominate.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">What hyperparameters control regression tree overfitting?</div>
+  <div class="ans-body"><div class="ans-overview">Control regression tree overfitting with depth limits, leaf size constraints, and pruning.</div><p class="ans-p">Unrestricted regression trees grow until each leaf has minimal variance — often one sample per leaf, which perfectly fits training data but generalizes poorly. The train-validation RMSE gap is the primary diagnostic: low train RMSE with high validation RMSE signals overfitting.</p><p class="ans-p">Key hyperparameters: <strong>max_depth</strong>, <strong>min_samples_split</strong>, <strong>min_samples_leaf</strong>, and <strong>max_leaf_nodes</strong>. Increase these constraints to simplify the tree. Cost-complexity pruning (ccp_alpha in sklearn) removes branches post-training that do not improve validation performance.</p><p class="ans-p">Tune hyperparameters with k-fold cross-validation optimizing validation RMSE or MAE. Plot a learning curve of RMSE vs max_depth to find the sweet spot before overfitting dominates.</p><h4 class="ans-h4">Step-by-Step Explanation</h4><ol class="ans-ol"><li>Train baseline tree with max_depth=5; record CV-RMSE.</li><li>Grid-search max_depth (3–15) and min_samples_leaf (5–50).</li><li>Select parameters minimizing CV-RMSE.</li><li>Evaluate final model on held-out test set.</li></ol><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Train RMSE << validation RMSE indicates overfitting.</li><li>max_depth, min_samples_leaf, max_leaf_nodes constrain complexity.</li><li>ccp_alpha enables cost-complexity post-pruning.</li><li>Cross-validate hyperparameters on validation RMSE/MAE.</li><li>Shallower trees generalize better when validation metric confirms it.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Regression trees overfit the same way classifiers do — constrain depth and leaf size, then validate on held-out RMSE.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">Compare RMSE vs MAE as split criteria — when prefer each?</div>
+  <div class="ans-body"><div class="ans-overview">MSE-based splits are sensitive to outliers; MAE-based splits behave more like medians and are more robust.</div><p class="ans-p">MSE penalizes large errors quadratically, so splits and leaf values gravitate toward minimizing the impact of extreme targets. This is optimal when errors are truly Gaussian and outliers are rare, but problematic for heavy-tailed targets like revenue or home prices.</p><p class="ans-p">MAE (absolute_error criterion in sklearn) minimizes absolute deviations, giving leaf predictions closer to the median. Splits are less influenced by a few extreme values. The trade-off: MAE is less smooth mathematically and may produce slightly higher RMSE on clean data.</p><p class="ans-p">Choose based on business context: if a few large errors are acceptable and typical error matters most, use MSE. If outliers are common and robust typical-case prediction is priority, use MAE or log-transform the target.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>MSE: default, smooth, sensitive to outliers — minimizes squared errors.</li><li>MAE: robust, median-like — minimizes absolute errors.</li><li>Heavy-tailed targets (revenue, price) often benefit from MAE or log-transform.</li><li>Report both RMSE and MAE on validation data when comparing criteria.</li><li>Business context determines which error type matters more.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Use MSE when outliers are rare; switch to MAE or log-transform when extreme targets distort the tree.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">Can regression trees extrapolate beyond training target range?</div>
+  <div class="ans-body"><div class="ans-overview">Regression trees cannot extrapolate beyond the range of training target values.</div><p class="ans-p">Each leaf predicts a mean computed from training samples in that region. If the highest home price in training was $800K, no leaf — and therefore no prediction — can exceed $800K, regardless of how large the input features are. This is a fundamental limitation of piecewise constant models.</p><p class="ans-p">For problems requiring trend extrapolation (forecasting growth, predicting beyond observed prices), linear regression or parametric models are more appropriate. Trees excel at interpolation within the convex hull of training data, not extension beyond it.</p><p class="ans-p">When deploying regression trees, flag predictions at feature values outside training ranges as low-confidence. Monitor for feature values in production that exceed training extremes.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Predictions bounded by min/max training y within each region.</li><li>No linear extrapolation — flat prediction beyond training target range.</li><li>Poor for forecasting trends outside observed data.</li><li>Linear models extrapolate; trees do not.</li><li>Flag out-of-range feature inputs in production for review.</li></ul><div class="ans-example"><strong>Example:</strong> If no training home exceeded 3000 sqft, a 5000 sqft home gets the same prediction as the 3000 sqft leaf mean — not a higher extrapolated price.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Trees interpolate within what they have seen — they cannot predict target values beyond the training range.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">How interpret a regression tree path for a single prediction?</div>
+  <div class="ans-body"><div class="ans-overview">Regression tree predictions follow interpretable IF-THEN paths ending in a numeric leaf value.</div><p class="ans-p">Each prediction traces a path: e.g., IF sqft < 1500 AND age < 10 THEN predict $280K. The dollar value is the mean target of training samples satisfying both conditions. sklearn's <code>plot_tree</code> displays split thresholds and leaf values visually.</p><p class="ans-p">This transparency helps communicate model behavior to stakeholders — especially in real estate, insurance, or pricing contexts where business users want to understand why a specific prediction was made.</p><p class="ans-p">Keep trees shallow (depth 4–6) for readable explanations. Very deep trees produce accurate but incomprehensible rule sets that defeat the interpretability advantage.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Each path = IF-THEN rule with a numeric leaf prediction.</li><li><code>plot_tree</code> shows thresholds and leaf means.</li><li><code>export_text</code> generates text rules for documentation.</li><li>Shallow trees (depth 4–6) balance accuracy and readability.</li><li>Useful for stakeholder communication in pricing and valuation.</li></ul><div class="ans-example"><strong>Example:</strong> Rule: IF bedrooms <= 2 AND location = suburban THEN predicted rent = $1,450/month.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Every regression tree prediction is one readable rule ending in the average target for that segment.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">What evaluation metrics suit regression trees?</div>
+  <div class="ans-body"><div class="ans-overview">Evaluate regression trees on held-out data using RMSE, MAE, R², and optionally MAPE.</div><p class="ans-p"><strong>RMSE</strong> (root mean squared error) is in the same units as the target and penalizes large errors heavily — good when big mistakes are costly. <strong>MAE</strong> (mean absolute error) is more robust to outliers and easier to explain to non-technical stakeholders ('on average, we are off by $X').</p><p class="ans-p"><strong>R²</strong> measures the proportion of variance explained — useful for comparing models on the same dataset but not comparable across different targets. <strong>MAPE</strong> (mean absolute percentage error) expresses error as a percentage, helpful for business reporting.</p><p class="ans-p">Use cross-validated metrics for hyperparameter tuning. Visualize predicted vs actual scatter plots and residual distributions. Check whether residuals show patterns within specific leaves — systematic bias in a leaf suggests the tree should split further or the feature set is incomplete.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>RMSE: same units as target, sensitive to outliers.</li><li>MAE: robust average error magnitude, easy to interpret.</li><li>R²: variance explained — compare models on same dataset.</li><li>MAPE: percentage error for business communication.</li><li>Cross-validation for tuning; final evaluation on test set.</li><li>Plot predicted vs actual and analyze residual patterns.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Report RMSE and MAE on held-out data — RMSE for penalizing big errors, MAE for typical error size.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">How do regression trees handle mixed feature types?</div>
+  <div class="ans-body"><div class="ans-overview">Regression trees handle numeric features and encoded categorical features without requiring scaling.</div><p class="ans-p">Split decisions compare feature values to thresholds (e.g., age <= 35.5). Since only ordering matters, not magnitude relative to other features, <strong>feature scaling is unnecessary</strong>. This simplifies preprocessing pipelines.</p><p class="ans-p">Categorical features must be encoded (label, one-hot, or target encoding) before fitting in sklearn. Mixed numeric and encoded categorical types are common in tabular regression problems like pricing, demand forecasting, and risk scoring.</p><p class="ans-p">Missing values are not handled natively in sklearn — impute before training and apply the same imputation at inference. Consider missingness indicator columns when absence is informative.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>No feature scaling needed — splits depend on value ordering, not scale.</li><li>Numeric and encoded categorical features work natively.</li><li>Missing values require imputation in sklearn DecisionTreeRegressor.</li><li>Add missingness indicators when NaN patterns are predictive.</li><li>Consistent preprocessing between training and inference is mandatory.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Trees skip scaling but still need encoding for categories and imputation for missing values in sklearn.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">What is the relationship between tree depth and bias-variance?</div>
+  <div class="ans-body"><div class="ans-overview">Deeper regression trees reduce bias but increase variance — the fundamental bias-variance tradeoff.</div><p class="ans-p">A stump (depth 1) predicts one global mean everywhere — high bias, low variance. A deep tree creates many small regions with leaf means tailored to local data — low bias on training data but high variance because leaf values fluctuate with sample composition.</p><p class="ans-p">The optimal depth balances these forces. Cross-validation on RMSE typically shows a U-shaped or plateau curve: shallow trees underfit (high bias), deep trees overfit (high variance), and a middle depth minimizes validation error.</p><p class="ans-p">This tradeoff is why ensemble methods (Random Forest, gradient boosting) combine many trees — averaging reduces variance while maintaining low bias.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Shallow trees: high bias, low variance (underfitting).</li><li>Deep trees: low bias, high variance (overfitting).</li><li>Optimal depth found via cross-validation on RMSE.</li><li>Validation curve (RMSE vs depth) reveals the sweet spot.</li><li>Ensembles average many trees to reduce variance.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Tree depth controls the bias-variance tradeoff — CV on RMSE finds the depth that generalizes best.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">Why might a regression tree underperform on smooth linear trends?</div>
+  <div class="ans-body"><div class="ans-overview">Regression trees approximate smooth linear trends with step functions, requiring many splits for linear relationships.</div><p class="ans-p">A truly linear relationship (y = 2x + noise) is poorly represented by a step function unless the tree uses many splits to stack small horizontal steps approximating a slope. Each split adds one step, and a smooth line may require dozens of splits across the feature range.</p><p class="ans-p">Many splits to approximate linearity increase overfitting risk without benefit over simple linear regression. Always compare tree CV-RMSE against a linear baseline. If linear regression wins, the tree adds unnecessary complexity.</p><p class="ans-p">Trees shine when the relationship involves thresholds (price jumps at 2000 sqft), interactions (location modifies the effect of size), or heterogeneous subgroups — not simple global linear trends.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Step functions approximate lines poorly unless many splits are used.</li><li>Many splits for linearity → overfitting without beating linear regression.</li><li>Compare CV-RMSE to linear regression baseline first.</li><li>Trees excel at thresholds, interactions, and subgroup effects.</li><li>Use linear models for truly linear relationships.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Do not use a tree for a straight-line relationship — use linear regression unless interactions or thresholds matter.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">What is oblique split vs axis-aligned split (conceptual)?</div>
+  <div class="ans-body"><div class="ans-overview">Standard CART trees use axis-aligned splits; oblique trees use linear combinations of features.</div><p class="ans-p">CART and sklearn split on one feature at a time: x_j <= threshold. Decision boundaries are horizontal or vertical (axis-aligned), creating rectangular regions. Diagonal boundaries require many small rectangles to approximate.</p><p class="ans-p"><strong>Oblique trees</strong> (e.g., OC1 algorithm) split on weighted combinations like <code>a·x₁ + b·x₂ <= c</code>, producing diagonal boundaries with fewer nodes. However, oblique trees are harder to interpret and less common in production libraries.</p><p class="ans-p">Random Forest and gradient boosting retain axis-aligned splits per tree but achieve complex boundaries by averaging many trees. For a single interpretable tree, axis-alignment is the standard trade-off.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>CART/sklearn: axis-aligned splits (one feature per node).</li><li>Oblique trees: splits on feature combinations — diagonal boundaries.</li><li>Axis-aligned needs many splits for diagonal relationships.</li><li>Random Forest remains axis-aligned per tree but combines many trees.</li><li>Oblique trees less common due to interpretability and software support.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Standard trees cut along single feature axes — diagonal patterns need many splits or ensemble methods.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">How does cost-complexity pruning work for regression trees?</div>
+  <div class="ans-body"><div class="ans-overview">Cost-complexity pruning minimizes a tradeoff between tree fit and number of leaves.</div><div class="ans-formula">R_α(T) = Σ MSE(leaf) + α · (number of leaves)</div><p class="ans-p">After growing a full tree, cost-complexity pruning evaluates subtrees using <code>R_α(T) = MSE(T) + α|T|</code>, where MSE(T) is the total training MSE and |T| is the number of leaves. The complexity parameter α penalizes large trees.</p><p class="ans-p">α = 0 retains the full tree. Increasing α progressively removes subtrees whose MSE increase is small relative to the leaf reduction. Cross-validation selects the α that minimizes validation RMSE.</p><p class="ans-p">In sklearn, <code>DecisionTreeRegressor(ccp_alpha=...)</code> implements this. Post-pruning can find better subtrees than pre-pruning alone because it evaluates whole branches rather than stopping individual splits prematurely.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Cost-complexity: <code>R_α(T) = MSE(T) + α|T|</code>.</li><li>α controls fit-vs-complexity tradeoff — larger α → smaller tree.</li><li>Cross-validation selects optimal α via validation RMSE.</li><li>Post-pruning after full growth can outperform pre-pruning alone.</li><li><code>ccp_alpha</code> parameter in sklearn DecisionTreeRegressor.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Cost-complexity pruning trims branches that add leaves without enough MSE improvement — tune α with cross-validation.</div></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Decision Tree — Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">LogiFlow predicts delivery time; leaf predictions are step functions. Business wants smooth estimates. Options?</div>
+  <div class="ans-body"><div class="ans-overview">Step-function predictions from a EduTrack delivery-time tree may be acceptable or may require a smoother model.</div><p class="ans-p">If the team builds a regression tree for delivery time, predictions jump in discrete steps (e.g., 25 min, 32 min, 45 min) rather than varying smoothly. For internal routing or rough estimates, this may be fine. For customer-facing ETA displays, step jumps look unnatural.</p><p class="ans-p">Alternatives: linear regression or GAM for smooth trends; a hybrid approach fitting a linear model within each tree leaf (model trees); or rounding tree predictions to nearest 5-minute increment for display while keeping the tree for segmentation.</p><p class="ans-p">Compare CV-RMSE of the tree vs linear regression. If the tree wins meaningfully and stakeholders accept step predictions, deploy the tree. If smoothness is required and performance is similar, prefer the smoother model.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Tree predictions are piecewise constant — not smooth.</li><li>Acceptable for segmentation; problematic for customer-facing ETAs.</li><li>Linear regression or GAM provides smooth predictions.</li><li>Hybrid: tree for segmentation + linear fit per leaf.</li><li>Compare CV-RMSE and business smoothness requirements.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Trees give stepped predictions — fine for internal use, but consider smoother models for customer-facing estimates.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">Target is house price; log-transform helps. Fit tree on raw or log prices in this scenario&#x27;s evaluation?</div>
+  <div class="ans-body"><div class="ans-overview">Log-transforming prices in this scenario's project reduces skew and stabilizes tree splits.</div><p class="ans-p">Real estate and retail prices are typically right-skewed with a long tail of expensive items. Training a tree on raw prices lets outliers dominate MSE splits. Log-transforming the target (model log(price)) compresses the scale and makes variance more uniform across price ranges.</p><p class="ans-p">Evaluate on the original dollar scale: back-transform predictions with exp(pred), applying bias correction if needed (predictions on log scale are median-biased when exponentiated). Report RMSE and MAE in dollars, not log-dollars, for business interpretation.</p><p class="ans-p">Apply the same log transform in the production pipeline. Store transform parameters alongside the model artifact for consistent inference.</p><h4 class="ans-h4">Step-by-Step Explanation</h4><ol class="ans-ol"><li>Fit tree on log(price) with cross-validated hyperparameters.</li><li>Back-transform predictions: price_pred = exp(log_pred).</li><li>Compute RMSE and MAE in dollars on test set.</li><li>Deploy with frozen log-transform step in inference pipeline.</li></ol><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Log-transform handles skew and heteroscedasticity in price targets.</li><li>Train on log(price); evaluate metrics on original dollar scale.</li><li>exp(pred) introduces bias — apply smearing correction if needed.</li><li>MAE on log scale ≠ MAE on dollar scale — always report business-scale metrics.</li><li>Document transform in production pipeline.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Log-transform skewed price targets before tree training, but always report error metrics in original dollars.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">Outliers in target (luxury homes) pull splits toward high-end zip codes. Mitigation steps?</div>
+  <div class="ans-body"><div class="ans-overview">Luxury home outliers pull regression tree splits and leaf means — use MAE, robust preprocessing, or segmentation.</div><p class="ans-p">When the project's dataset includes a few luxury homes ($5M+) among mostly $300K homes, MSE-based splitting creates dedicated outlier leaves and distorts splits for normal homes. The tree overfits to the luxury segment at the expense of typical-case accuracy.</p><p class="ans-p">Remedies: switch to <code>criterion='absolute_error'</code> for MAE splitting; winsorize or cap extreme prices at the 99th percentile; increase min_samples_leaf to prevent single-home leaves; or train separate models for luxury vs standard segments.</p><p class="ans-p">Investigate whether luxury homes are legitimate data or errors. Domain experts should decide whether to include, cap, or segment them before modeling.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>MSE splits gravitate toward extreme luxury prices.</li><li>MAE criterion or winsorizing reduces outlier influence.</li><li>min_samples_leaf prevents one-home leaves.</li><li>Separate model for luxury segment if data sufficient.</li><li>Investigate outlier legitimacy before removing.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Luxury outliers hijack MSE trees — robustify with MAE splitting, capping, or a separate segment model.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">Tree RMSE 45 on train, 52 on validation with max_depth=20. Tune which parameters first?</div>
+  <div class="ans-body"><div class="ans-overview">Train RMSE 45 and validation RMSE 52 with max_depth=20 signals overfitting — reduce depth and increase min_samples_leaf.</div><p class="ans-p">The 7-point gap between train and validation RMSE with max_depth=20 indicates the project's tree is fitting training noise. At depth 20, many leaves contain few samples with overly specific mean predictions that do not generalize.</p><p class="ans-p">First steps: reduce max_depth (try 3–15 range), increase min_samples_leaf (5–50), and apply cost-complexity pruning with ccp_alpha. Grid-search these jointly with cross-validation optimizing validation RMSE.</p><p class="ans-p">Plot a learning curve of RMSE vs max_depth. The optimal depth minimizes validation RMSE, not training RMSE. If reducing depth increases both train and val RMSE equally, the original tree was appropriately complex — but the gap here confirms overfitting.</p><h4 class="ans-h4">Step-by-Step Explanation</h4><ol class="ans-ol"><li>Plot RMSE vs max_depth from 3 to 20 using CV.</li><li>Identify depth where validation RMSE is minimized.</li><li>Add min_samples_leaf=10–30 and re-tune.</li><li>Evaluate final model on held-out test set.</li></ol><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Train RMSE 45 vs val RMSE 52 — 7-point gap signals overfitting.</li><li>max_depth=20 is likely too deep for this dataset.</li><li>Reduce max_depth; increase min_samples_leaf; try ccp_alpha pruning.</li><li>Grid-search depth 3–15 with cross-validation on RMSE.</li><li>Validation RMSE, not training RMSE, selects the final model.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> A growing train-val RMSE gap at depth 20 means simplify the tree — depth and leaf size first.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">In insurance, demand forecasting with strong seasonality — can single regression tree capture it alone?</div>
+  <div class="ans-body"><div class="ans-overview">Seasonality in insurance demand requires explicit seasonal features — a single tree will not discover it automatically.</div><p class="ans-p">A regression tree trained on the project's data without time features cannot predict seasonal patterns. Trees do not model temporal structure unless you provide features like month, week_of_year, or holiday indicators for the tree to split on.</p><p class="ans-p">Add calendar features (month, quarter, is_holiday) or Fourier terms for smooth seasonality. Alternatively, train separate trees per season if data volume supports it, or use dedicated time series methods (ARIMA, Prophet) when trend and seasonality dominate.</p><p class="ans-p">Remember trees cannot extrapolate trends beyond the training period. If demand is growing year-over-year, the tree will not project that growth into future months unless a trend feature is explicitly included.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Trees need explicit seasonal features (month, week, holiday flags).</li><li>Fourier terms capture smooth periodic patterns.</li><li>Separate trees per season if sufficient data per period.</li><li>Time series methods (ARIMA, Prophet) when temporal structure dominates.</li><li>Trees cannot extrapolate trends beyond training data range.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Encode seasonality as features — a tree will not find monthly patterns unless you give it month or week columns.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">Feature &#x27;discount_percent&#x27; split at 0, 5, 10, 15... creating many leaves. Overfitting sign?</div>
+  <div class="ans-body"><div class="ans-overview">Many splits on discount_percent suggest the tree is overfitting to noise in that feature.</div><p class="ans-p">If the project's tree repeatedly splits on discount_percent at many fine-grained thresholds (e.g., 12.3%, 12.7%, 13.1%), it may be fitting random noise rather than meaningful discount tiers. Continuous features with many unique values invite excessive splitting.</p><p class="ans-p">Remedies: bin discount into meaningful categories (0%, 1–10%, 11–25%, 25%+); increase min_samples_leaf to 10–20; reduce max_depth; check whether discount_percent has excessive unique values relative to dataset size.</p><p class="ans-p">Domain knowledge should define discount bins that reflect business pricing tiers rather than letting the tree discover arbitrary thresholds.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Repeated fine-grained splits on one feature → overfitting signal.</li><li>Bin continuous features into business-meaningful categories.</li><li>Increase min_samples_leaf and reduce max_depth.</li><li>Check unique value count vs dataset size for suspicious features.</li><li>Domain-defined bins outperform data-driven micro-splits.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> If the tree keeps splitting the same feature at tiny intervals, bin it or increase leaf size constraints.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">Compare regression tree vs linear model when relationship is y = 2x + noise.</div>
+  <div class="ans-body"><div class="ans-overview">For y = 2x + noise, linear regression outperforms a regression tree — use a linear baseline first.</div><p class="ans-p">When the project's relationship is truly linear with additive noise, ordinary least squares finds the optimal slope and intercept with just two parameters. A regression tree approximates the line with many step functions, adding complexity without accuracy benefit.</p><p class="ans-p">Always fit a linear regression baseline and compare cross-validated RMSE. If linear regression wins or ties, prefer it for simplicity, extrapolation ability, and stability. Trees add value only when the relationship involves thresholds, interactions, or subgroup effects that linear models cannot capture.</p><p class="ans-p">Document the comparison in the project report — it demonstrates rigorous model selection rather than defaulting to a more complex algorithm.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Linear relationship + noise → linear regression is optimal.</li><li>Trees approximate lines with many steps — unnecessary complexity.</li><li>Compare CV-RMSE: linear vs tree before choosing.</li><li>Trees add value for thresholds, interactions, non-linear patterns.</li><li>Document baseline comparison for model selection justification.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Always benchmark against linear regression — trees should only win when the relationship is genuinely non-linear.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">Leaf size min_samples_leaf=1 gives unstable predictions for rare feature combos. Business impact?</div>
+  <div class="ans-body"><div class="ans-overview">min_samples_leaf=1 creates unstable predictions for rare feature combinations in production.</div><p class="ans-p">With min_samples_leaf=1, the project's tree can create leaves containing a single training sample. That sample's exact target value becomes the prediction for all future inputs matching that path — including noise and outliers.</p><p class="ans-p">Set min_samples_leaf to at least 5–20 depending on dataset size. This ensures each leaf mean is computed from a meaningful group, smoothing predictions for edge cases. Business users see wild prediction swings when rare feature combinations hit singleton leaves.</p><p class="ans-p">For very sparse regions where no leaf has enough samples, consider falling back to the global training mean or a KNN-based local estimate as a safety net.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>min_samples_leaf=1 → singleton leaves with noisy, unstable predictions.</li><li>Set min_samples_leaf ≥ 5–20 for stable leaf means.</li><li>Edge-case inputs to small leaves cause wild prediction swings.</li><li>Fallback to global mean for paths with insufficient training support.</li><li>Tune min_samples_leaf via cross-validation on RMSE.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Never leave min_samples_leaf at 1 in production — require enough samples per leaf for stable predictions.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Two regions merged in one leaf with very different average prices. Splitting criterion fix?</div>
+  <div class="ans-body"><div class="ans-overview">When a tree merges regions with different prices into one leaf, it needs a deeper split on the region feature.</div><p class="ans-p">If the project's tree predicts the same price for urban and suburban homes in one leaf, the region feature was either not included, not split early enough, or max_depth prevented a region split below other features.</p><p class="ans-p">Verify region is in the feature set and not accidentally dropped during preprocessing. Check feature importance — region should rank highly for price prediction. If max_depth is too low, the tree may exhaust depth on less important features before reaching region.</p><p class="ans-p">Increase max_depth slightly or use max_features to encourage region splits. Post-hoc analysis: examine leaf compositions — if a leaf mixes distinct regions, the tree structure needs adjustment.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Mixed regions in one leaf → missing or insufficient region split.</li><li>Verify region feature is included and not dropped in preprocessing.</li><li>Check if max_depth prevents region from being split.</li><li>Region should rank high in feature importance for price models.</li><li>Post-hoc leaf analysis reveals merged segments needing deeper splits.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> If one leaf spans very different regions, the tree is too shallow or missing the region feature — investigate both.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">Missing target values in 5% rows — can standard CART handle? Preprocessing pipeline?</div>
+  <div class="ans-body"><div class="ans-overview">5% missing target values usually require row removal — imputing the target is generally invalid.</div><p class="ans-p">In the project's dataset, 5% of rows have missing target values. For supervised regression, the target is what we are trying to predict — imputing it introduces fabricated labels that contaminate training. The standard approach is <strong>listwise deletion</strong>: remove rows with missing targets before modeling.</p><p class="ans-p">If 5% removal is acceptable given total sample size, simply drop those rows. Document the reduced sample size and verify the remaining data is still representative. If missing targets are not random (MAR/MNAR), investigate whether missingness correlates with feature patterns.</p><p class="ans-p">Never impute the target variable for supervised learning. Missing feature values are handled separately via imputation; missing targets require exclusion or a different modeling framing (e.g., semi-supervised methods).</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Missing target → drop rows (listwise deletion) for supervised learning.</li><li>Do not impute the target — fabricated labels contaminate training.</li><li>Document sample size reduction (5% in this case).</li><li>Investigate if missing targets are random or systematic.</li><li>Missing features are imputed; missing targets are excluded.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Drop rows with missing targets — never impute y in a supervised regression problem.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">Stakeholder asks expected price for 3-bed home not seen in training. Tree returns $310K. Limitation?</div>
+  <div class="ans-body"><div class="ans-overview">An unseen 3-bedroom home receives the nearest leaf mean — illustrating the tree's interpolation limitation.</div><p class="ans-p">When the project's tree encounters a 3-bedroom home but training data had only 1, 2, and 4-bedroom homes, the sample follows the path determined by other features (sqft, location) and lands in a leaf whose mean was computed without any 3-bedroom examples.</p><p class="ans-p">The prediction may be reasonable if the leaf contains similar homes by size and location, but it is not a true 3-bedroom estimate. Flag predictions where the path is rare or the leaf contains no training samples similar to the query.</p><p class="ans-p">For better local estimates, consider KNN regression as a complement — it finds the K most similar training homes regardless of tree structure. Hybrid approaches use the tree for segmentation and KNN within leaves.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Tree returns leaf mean — not a bedroom-specific estimate.</li><li>Unseen feature values routed by other splits to nearest region.</li><li>Prediction reasonable if leaf contains similar homes.</li><li>Flag low-confidence when query path is rare in training.</li><li>KNN within leaf or as fallback improves local accuracy.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Trees predict the average y in a region — not a tailored estimate for feature values absent from training.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">Ensemble not allowed — single tree must beat linear baseline on curved relationship. Strategy?</div>
+  <div class="ans-body"><div class="ans-overview">Tuning max_depth 5–12 and min_samples_leaf can help the project's tree beat linear regression on curved relationships.</div><p class="ans-p">When the true relationship is non-linear (e.g., price increases slowly below 2000 sqft then jumps), a regression tree with appropriate depth can capture the threshold while linear regression systematically underfits.</p><p class="ans-p">Tune max_depth between 5 and 12 and min_samples_leaf between 5 and 30 using cross-validation. Compare CV-RMSE against linear regression on the same folds. The tree should win meaningfully (not just marginally) to justify added complexity.</p><p class="ans-p">Optionally add polynomial features if interactions are suspected, but trees capture interactions natively — try the tree on original features first. Document the performance gain and the interpretable rules the tree discovers.</p><h4 class="ans-h4">Step-by-Step Explanation</h4><ol class="ans-ol"><li>Fit linear regression; record CV-RMSE as baseline.</li><li>Grid-search tree depth and min_samples_leaf.</li><li>Select tree if CV-RMSE improves by >5% over linear.</li><li>Export and document top rules for stakeholder review.</li></ol><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Non-linear/threshold relationships favor trees over linear models.</li><li>Tune max_depth=5–12, min_samples_leaf=5–30 with CV.</li><li>Compare CV-RMSE to linear regression baseline.</li><li>Tree must win meaningfully to justify complexity over linear model.</li><li>Document performance gain and discovered rules.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Trees beat linear models on curved or threshold relationships — but prove it with cross-validated RMSE.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">LogiFlow monitors prediction intervals; trees don&#x27;t provide them natively. Workaround?</div>
+  <div class="ans-body"><div class="ans-overview">A single EduTrack regression tree gives point estimates only — use bootstrap or quantile methods for prediction intervals.</div><p class="ans-p">the project's tree outputs one number per prediction with no uncertainty quantification. For stakeholder reporting ('delivery time: 32 min, 90% CI: 25–40 min'), additional methods are needed.</p><p class="ans-p">Approaches: bootstrap leaf residuals (repeatedly resample training data, build trees, collect prediction distribution); quantile regression forests (predict multiple quantiles); conformal prediction (distribution-free intervals with coverage guarantees).</p><p class="ans-p">Report intervals alongside point estimates in dashboards. Wider intervals for inputs landing in small or heterogeneous leaves signal lower confidence.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Standard trees output point estimates only — no built-in uncertainty.</li><li>Bootstrap residuals for empirical prediction intervals.</li><li>Quantile regression forests predict intervals directly.</li><li>Conformal prediction provides distribution-free coverage guarantees.</li><li>Wide intervals flag low-confidence predictions to stakeholders.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Wrap tree point predictions with bootstrap or conformal intervals when the business needs uncertainty ranges.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">Heavy-tailed revenue prediction: MAE vs MSE splitting for insurance SaaS metrics?</div>
+  <div class="ans-body"><div class="ans-overview">Heavy-tailed SaaS revenue in insurance favors MAE splitting over MSE in this scenario's tree.</div><p class="ans-p">SaaS revenue distributions typically have a long tail — a few enterprise accounts generate vastly more revenue than SMB customers. MSE splitting in {name}'s tree will chase these large accounts, creating splits and leaves dominated by outlier revenue that poorly represent typical customers.</p><p class="ans-p">Switch to <code>criterion='absolute_error'</code> for MAE-based splitting, which behaves like minimizing median error. Alternatively, log-transform revenue before training. Report both RMSE and MAE on validation data — if RMSE is much larger than MAE, heavy tails are distorting the model.</p><p class="ans-p">Consider modeling enterprise and SMB segments separately if the business has enough data in each group.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Heavy-tailed revenue → MSE dominated by large accounts.</li><li>MAE splitting (absolute_error) focuses on typical customers.</li><li>Log-transform revenue as an alternative to MAE criterion.</li><li>Report both RMSE and MAE — large gap indicates tail distortion.</li><li>Segment enterprise vs SMB if data volume supports it.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> For heavy-tailed SaaS revenue, MAE splitting or log-transform prevents a few big accounts from steering the tree.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Decision Tree — Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">After retrain, RMSE improves but MAE worsens. Possible explanation for regression tree?</div>
+  <div class="ans-body"><div class="ans-overview">When RMSE improves but MAE worsens, the model is fitting outliers better at the expense of typical errors.</div><p class="ans-p">If the team tunes a regression tree and sees RMSE drop while MAE rises, the tree is reducing squared errors on outliers (large mistakes count heavily in RMSE) but average absolute errors for typical cases got worse.</p><p class="ans-p">Investigate outlier influence: examine which leaves changed and whether new splits target extreme values. If typical-case accuracy matters most (e.g., pricing for median customers), prefer MAE as the model selection metric.</p><p class="ans-p">Winsorize extreme targets at the 95th or 99th percentile, or use MAE criterion. Report both metrics but optimize the one aligned with business priorities.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>RMSE down + MAE up → model chasing outliers, hurting typical predictions.</li><li>RMSE penalizes large errors quadratically; MAE treats all errors equally.</li><li>Check which leaves/splits changed after tuning.</li><li>Prefer MAE for model selection when typical-case accuracy matters.</li><li>Winsorize extreme targets if outliers are distorting splits.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> RMSE improving while MAE worsens means the tree is serving outliers, not typical cases — optimize the metric that matches your business.</div></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>

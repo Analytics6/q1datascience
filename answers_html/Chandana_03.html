@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edukron — Linear Regression</title>
+<style>
+:root {
+  --bg: #0f172a; --slide-bg: #ffffff; --text: #1e293b; --muted: #64748b;
+  --accent: #2563eb; --accent-dark: #1e40af; --edukron: #7c3aed;
+  --general: #059669; --scenario: #d97706; --border: #e2e8f0;
+  --overview-bg: #eff6ff; --example-bg: #f0fdf4; --takeaway-bg: #fef3c7; --note-bg: #f1f5f9;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); }
+.deck { width: 100%; height: 100%; position: relative; }
+.slide {
+  display: none; width: 100%; height: 100%; padding: 40px 48px 88px;
+  background: var(--slide-bg); overflow-y: auto; animation: fadeIn 0.35s ease;
+}
+.slide.active { display: flex; flex-direction: column; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.brand-bar {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--border); flex-shrink: 0;
+}
+.brand-bar .edukron-text {
+  font-size: 1.15rem; font-weight: 800; color: var(--edukron);
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.brand-bar .sep { color: var(--muted); font-weight: 300; }
+.brand-bar .algo-text { font-size: 1rem; font-weight: 600; color: var(--accent-dark); }
+
+.slide.title-slide {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+  color: white; justify-content: center; align-items: center; text-align: center; padding: 48px;
+}
+.slide.title-slide .edukron-title {
+  font-size: 2.8rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 20px; opacity: 0.95;
+}
+.slide.title-slide h1 { font-size: 2rem; margin-bottom: 12px; font-weight: 700; }
+.slide.title-slide .subtitle { font-size: 1.2rem; opacity: 0.92; margin-bottom: 16px; }
+.slide.title-slide .meta { font-size: 1rem; opacity: 0.85; }
+
+.slide.overview-slide .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 8px; }
+.slide.overview-slide h3 { color: var(--accent-dark); margin-bottom: 12px; font-size: 1.1rem; }
+.flow-diagram-wrap { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; }
+.flow-svg { width: 100%; height: auto; max-height: 220px; }
+.formula-list { list-style: none; }
+.formula-list li {
+  background: #1e293b; color: #e2e8f0; padding: 12px 16px; border-radius: 8px;
+  margin-bottom: 10px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.05rem; text-align: center;
+}
+
+.slide.section-slide {
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: white; justify-content: center; align-items: center; text-align: center;
+}
+.slide.section-slide.scenario { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+.slide.section-slide .section-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.12em; margin-bottom: 16px; opacity: 0.9; }
+.slide.section-slide h2 { font-size: 2rem; }
+.slide.section-slide p { font-size: 1.1rem; opacity: 0.9; margin-top: 12px; }
+
+.slide-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-shrink: 0; }
+.badge { font-size: 0.75rem; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: white; text-transform: uppercase; letter-spacing: 0.05em; }
+.badge.general { background: var(--general); }
+.badge.scenario { background: var(--scenario); }
+.badge.overview { background: var(--edukron); }
+.slide-num { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+.slide-question { font-size: 1.3rem; font-weight: 700; color: var(--accent-dark); line-height: 1.45; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 3px solid var(--border); flex-shrink: 0; }
+
+.ans-body { flex: 1; color: #334155; line-height: 1.75; font-size: 1.02rem; }
+.ans-overview { background: var(--overview-bg); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 8px 8px 0; margin-bottom: 18px; font-size: 1.05rem; }
+.ans-h4 { color: var(--accent-dark); margin: 20px 0 10px; font-size: 1.05rem; }
+.ans-p { margin-bottom: 14px; }
+.ans-ul, .ans-ol { margin: 10px 0 16px 24px; }
+.ans-ul li, .ans-ol li { margin-bottom: 8px; }
+.ans-formula { background: #1e293b; color: #e2e8f0; padding: 14px 20px; border-radius: 8px; font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.1rem; margin: 14px 0; text-align: center; }
+.ans-diagram { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 14px 0; overflow-x: auto; }
+.ans-example { background: var(--example-bg); border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 8px; margin: 16px 0; }
+.ans-takeaway { background: var(--takeaway-bg); border: 1px solid #fcd34d; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-weight: 500; }
+.ans-note { background: var(--note-bg); border-left: 3px solid var(--muted); padding: 12px 16px; margin: 14px 0; font-size: 0.95rem; }
+code { background: #dbeafe; padding: 2px 7px; border-radius: 4px; font-size: 0.92em; }
+
+.nav-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); padding: 12px 24px; display: flex; align-items: center; gap: 16px; z-index: 100; }
+.nav-btn { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+.nav-btn:hover { background: var(--accent-dark); }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.progress-wrap { flex: 1; height: 6px; background: #334155; border-radius: 3px; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--edukron)); border-radius: 3px; transition: width 0.3s; }
+.slide-counter { color: #94a3b8; font-size: 0.9rem; min-width: 80px; text-align: center; }
+.nav-brand { color: #a78bfa; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+.nav-hint { color: #64748b; font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  .slide { padding: 20px 16px 90px; }
+  .slide.title-slide h1 { font-size: 1.5rem; }
+  .slide.overview-slide .overview-grid { grid-template-columns: 1fr !important; }
+}
+@media print { .slide { display: block !important; page-break-after: always; height: auto; } .nav-bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide active" id="slide-1" data-index="0">
+  <div class="edukron-title">Edukron</div>
+  <h1>Linear Regression</h1>
+  <div class="subtitle">Complete Study Guide — Questions &amp; Detailed Answers</div>
+  <div class="meta">30 Questions &nbsp;|&nbsp; Slide-by-Slide Presentation</div>
+</section>
+<section class="slide overview-slide" id="slide-2" data-index="1">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge overview">Algorithm Overview</span>
+    <span class="slide-num">Slide 2</span>
+  </div>
+  <div class="slide-question">Linear Regression — Flow &amp; Key Formulas</div>
+  <div class="overview-grid">
+    <div>
+      <h3>Algorithm Flow Diagram</h3>
+      <div class="flow-diagram-wrap">
+<svg viewBox="0 0 720 200" class="flow-svg" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#2563eb"/></marker></defs>
+  <rect x="20" y="70" width="120" height="60" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="80" y="105" text-anchor="middle" font-size="14" fill="#1e40af">Features X</text>
+  <line x1="140" y1="100" x2="180" y2="100" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="180" y="55" width="140" height="90" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="250" y="88" text-anchor="middle" font-size="13" fill="#1e40af">Linear Model</text>
+  <text x="250" y="108" text-anchor="middle" font-size="11" fill="#475569">y = Xβ + ε</text>
+  <text x="250" y="128" text-anchor="middle" font-size="10" fill="#64748b">+ L1 / L2 / Elastic Net</text>
+  <line x1="320" y1="100" x2="360" y2="100" stroke="#2563eb" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="360" y="70" width="120" height="60" rx="10" fill="#dcfce7" stroke="#059669" stroke-width="2"/>
+  <text x="420" y="105" text-anchor="middle" font-size="14" fill="#065f46">Prediction ŷ</text>
+  <rect x="520" y="30" width="180" height="140" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4"/>
+  <text x="610" y="58" text-anchor="middle" font-size="12" fill="#92400e" font-weight="bold">Regularization</text>
+  <text x="610" y="82" text-anchor="middle" font-size="11" fill="#78350f">Lasso → sparse β</text>
+  <text x="610" y="102" text-anchor="middle" font-size="11" fill="#78350f">Ridge → shrink β</text>
+  <text x="610" y="122" text-anchor="middle" font-size="11" fill="#78350f">Elastic Net → both</text>
+</svg></div>
+    </div>
+    <div>
+      <h3>Key Mathematical Formulas</h3>
+      <ul class="formula-list"><li>OLS: min Σ(yᵢ − ŷᵢ)² &nbsp;&nbsp;|&nbsp;&nbsp; ŷ = Xβ</li><li>Ridge: min Σ(yᵢ − ŷᵢ)² + λΣβⱼ²</li><li>Lasso: min Σ(yᵢ − ŷᵢ)² + λΣ|βⱼ|</li><li>Elastic Net: λ[αΣ|βⱼ| + (1−α)Σβⱼ²]</li><li>R² = 1 − SSE/SST</li></ul>
+    </div>
+  </div>
+</section>
+<section class="slide section-slide" id="slide-3" data-index="2">
+  <div class="section-brand">Edukron</div>
+  <h2>Section A</h2>
+  <p>General Conceptual Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Linear Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-4" data-index="3">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q1</span>
+    <span class="slide-num">Slide 4</span>
+  </div>
+  <div class="slide-question">What is linear regression and what does it try to model?</div>
+  <div class="ans-body"><div class="ans-overview">Linear regression is a supervised learning method that predicts a continuous target by modeling it as a weighted sum of input features plus an intercept, plus random error.</div><div class="ans-formula"><code>y = β₀ + β₁x₁ + β₂x₂ + ... + βₙxₙ + ε</code></div><p class="ans-p">Linear regression is one of the oldest and most widely taught models in machine learning because it is simple, fast to train, and easy to interpret. Given a dataset with features and a numeric target, the model learns coefficients that describe how each feature is associated with the target. Predictions are made by plugging feature values into the linear equation and summing the weighted contributions.</p><p class="ans-p">Despite its simplicity, linear regression remains a strong baseline for many real-world problems such as forecasting sales, estimating prices, or predicting demand. It works best when the relationship between features and the expected target is approximately linear, but it can also serve as a building block inside more complex pipelines that include feature engineering, regularization, or residual modeling.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Predicts <strong>continuous</strong> values, not class labels.</li><li>Learns intercept <code>β₀</code> and one coefficient per feature.</li><li>Useful as a fast, interpretable baseline before trying complex models.</li><li>Assumes an approximately linear relationship between features and expected target.</li><li>Sensitive to outliers and feature scaling when regularization is used.</li><li>Forms the foundation for OLS, Ridge, Lasso, and Elastic Net.</li></ul><div class="ans-example"><strong>Example:</strong> If a model predicts house price as <code>price = 50000 + 120 × sqft + 8000 × bedrooms</code>, each extra square foot adds $120 to the predicted price, holding bedrooms fixed.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Start with linear regression when you need a transparent model that explains how each feature contributes to a numeric prediction.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-5" data-index="4">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q2</span>
+    <span class="slide-num">Slide 5</span>
+  </div>
+  <div class="slide-question">Explain the ordinary least squares (OLS) objective function.</div>
+  <div class="ans-body"><div class="ans-overview">Ordinary Least Squares (OLS) fits a linear regression model by minimizing the sum of squared differences between observed targets and model predictions.</div><div class="ans-formula"><code>SSE = Σ(yᵢ - ŷᵢ)² → β = (XᵀX)⁻¹Xᵀy</code></div><p class="ans-p">The OLS objective penalizes large errors more heavily than small ones because each residual is squared. This makes the fitted line balance all training points while still being pulled strongly toward points with large mistakes. Minimizing squared error is mathematically convenient: for full-rank feature matrices, the solution has a closed form and can be computed efficiently with linear algebra.</p><p class="ans-p">Geometrically, OLS finds the hyperplane that minimizes total vertical distance to the data in squared-error terms. When the design matrix is well conditioned, this solution is unique and provides the best linear unbiased estimator under classical assumptions. In practice, OLS is often the first estimator tried before adding regularization or non-linear alternatives.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Objective: minimize <strong>sum of squared residuals</strong>.</li><li>Large errors receive disproportionately more penalty than small errors.</li><li>Closed-form solution exists when <code>XᵀX</code> is invertible.</li><li>Computationally efficient for moderate numbers of features.</li><li>Equivalent to MLE under Gaussian error assumptions.</li><li>Can become unstable when features are highly correlated or <code>p</code> is large.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> OLS is the default way to fit linear regression because it is fast, well understood, and optimal under standard statistical assumptions.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-6" data-index="5">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q3</span>
+    <span class="slide-num">Slide 6</span>
+  </div>
+  <div class="slide-question">What assumptions must hold for OLS to be statistically valid?</div>
+  <div class="ans-body"><div class="ans-overview">OLS inference and optimal properties depend on a set of classical assumptions about linearity, independence, error distribution, constant variance, and feature relationships.</div><p class="ans-p">Regression textbooks often summarize OLS assumptions with mnemonics such as LINE: Linearity, Independence, Normality of errors, and Equal variance. An additional requirement is that predictors should not be perfectly collinear, and the error term should not correlate with any feature. These conditions justify using coefficient standard errors, t-tests, and prediction intervals in the usual way.</p><p class="ans-p">When assumptions are violated, the model may still produce useful predictions, but statistical conclusions can become misleading. For example, heteroscedasticity does not necessarily bias coefficient estimates, yet it makes default standard errors unreliable. Non-linearity, meanwhile, can bias predictions systematically in regions where the true relationship curves away from a straight line.</p><p class="ans-p">Before trusting a regression summary table, inspect residual plots, check feature correlations, and consider whether the data-generating process matches the model specification. Machine learning workflows often emphasize cross-validated prediction error, but assumption checking still matters when coefficients are used for decision-making.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><strong>Linearity</strong>: expected target changes linearly with each feature.</li><li><strong>Independence</strong>: observations should not influence one another.</li><li><strong>Normality</strong>: mainly important for small-sample inference.</li><li><strong>Homoscedasticity</strong>: error spread should be roughly constant.</li><li><strong>No perfect multicollinearity</strong>: avoid redundant feature combinations.</li><li>Exogeneity: features should not correlate with the error term.</li></ul><div class="ans-note"><strong>Note:</strong> Prediction performance and inferential validity are related but not identical. A model can predict reasonably well even when some classical assumptions are weak.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Treat OLS assumptions as a checklist for when coefficient p-values and confidence intervals can be trusted, not as strict requirements for every predictive use case.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-7" data-index="6">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q4</span>
+    <span class="slide-num">Slide 7</span>
+  </div>
+  <div class="slide-question">What is multicollinearity and how does it affect linear regression?</div>
+  <div class="ans-body"><div class="ans-overview">Multicollinearity occurs when two or more predictors contain overlapping information, making it difficult to separate their individual effects on the target.</div><p class="ans-p">In a linear model, each coefficient is interpreted as the effect of one feature while holding others constant. When predictors are highly correlated, the model cannot determine which feature deserves credit for changes in the target. Coefficient estimates become unstable: small changes in the training data can produce large swings in fitted weights, and standard errors inflate even though overall predictions may remain strong.</p><p class="ans-p">Multicollinearity does not always destroy predictive accuracy, but it weakens interpretability and can produce counterintuitive signs. For example, both advertising spend and website traffic may positively relate to sales, yet one coefficient may turn negative once both are included because they explain the same underlying signal.</p><p class="ans-p">Diagnosis should combine domain knowledge with quantitative tools such as correlation matrices, Variance Inflation Factors, and condition numbers. Remedies include removing redundant features, combining related variables, using dimensionality reduction, or applying Ridge or Elastic Net regularization to stabilize estimates.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High correlation among predictors causes unstable coefficient estimates.</li><li>Overall <code>R²</code> can look good while individual coefficients look unreliable.</li><li>Check VIF; values above 5 or 10 often warrant attention.</li><li>Standard errors increase, making features appear non-significant.</li><li>Ridge regression is a common remedy because it shrinks correlated weights together.</li><li>Removing one of a redundant pair is acceptable when business meaning is preserved.</li></ul><div class="ans-example"><strong>Example:</strong> If <code>ad_spend</code> and <code>impressions</code> correlate at 0.95, OLS may assign an implausibly large effect to one and a negative effect to the other.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Multicollinearity is primarily an interpretation and stability problem; address it before using coefficients to explain business drivers.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-8" data-index="7">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q5</span>
+    <span class="slide-num">Slide 8</span>
+  </div>
+  <div class="slide-question">How do you interpret the coefficient of a continuous predictor?</div>
+  <div class="ans-body"><div class="ans-overview">A regression coefficient tells you how much the predicted target changes when a feature increases by one unit, assuming all other features remain fixed.</div><p class="ans-p">This ceteris paribus interpretation is one of the main reasons linear models remain popular in business and policy settings. If the coefficient on years of experience is 2500 in a salary model, the model predicts a $2,500 increase in salary for each additional year, holding education, location, and other included variables constant. The interpretation is about association within the fitted model, not automatic proof of causation.</p><p class="ans-p">Coefficient meaning depends on feature units and encoding. A one-unit change in age is very different from a one-unit change in income measured in dollars. Categorical variables encoded with dummy coding are interpreted relative to a chosen reference category. Interaction terms represent how the effect of one feature changes at different levels of another feature.</p><p class="ans-p">Before presenting coefficients to stakeholders, verify that features were scaled or encoded consistently and that multicollinearity has not distorted signs. Standardized coefficients can help compare relative importance when features use different units, though they should not replace domain review.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Each <code>βⱼ</code> describes a one-unit change in feature <code>xⱼ</code>.</li><li>Interpretation assumes other predictors are held constant.</li><li>Units matter: dollars, years, and percentages are not interchangeable.</li><li>Dummy variables are interpreted against a reference category.</li><li>Association in the model does not prove causal impact.</li><li>Standardized coefficients help compare magnitude across scaled features.</li></ul><div class="ans-example"><strong>Example:</strong> If <code>β_income = 0.05</code> in a credit-score model, a $1 increase in income is associated with a 0.05-point higher predicted score, given other variables fixed.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Coefficients are most valuable when features are meaningful, properly encoded, and free from severe multicollinearity.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-9" data-index="8">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q6</span>
+    <span class="slide-num">Slide 9</span>
+  </div>
+  <div class="slide-question">What is R-squared and what are its limitations?</div>
+  <div class="ans-body"><div class="ans-overview">R-squared measures the proportion of variance in the target that is explained by the linear model relative to predicting the mean every time.</div><div class="ans-formula"><code>R² = 1 - SSE/SST = 1 - Σ(yᵢ - ŷᵢ)² / Σ(yᵢ - ȳ)²</code></div><p class="ans-p">An <code>R²</code> of 0.80 means the model's predictions account for 80% of the total variation in the target around its mean. Values closer to 1 indicate tighter fit on the data used to train or evaluate the model. Because it is scale-free, <code>R²</code> is easy to communicate to non-technical audiences as a general goodness-of-fit measure.</p><p class="ans-p">However, <code>R²</code> always increases when extra features are added, even if those features are useless. That means a larger model can look better in-sample without generalizing better to new data. High <code>R²</code> also does not imply causation, correct specification, or absence of leakage from the target into features.</p><p class="ans-p">For model comparison, especially with different numbers of predictors, adjusted <code>R²</code> or out-of-sample error metrics are usually more informative. <code>R²</code> is still useful as a quick training-set diagnostic when interpreted with these limitations in mind.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Ranges from 0 to 1 on training data; can be negative on poor test predictions.</li><li>Measures explained variance, not causal explanation.</li><li>Always increases when more features are added to the model.</li><li>Can be high even if the model is misspecified or overfit.</li><li>Compare models with similar feature sets or use adjusted <code>R²</code>.</li><li>Use alongside RMSE or MAE for practical error assessment.</li></ul><div class="ans-note"><strong>Note:</strong> In some domains, modest <code>R²</code> values are normal because human behavior and market noise contain large unpredictable components.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Treat <code>R²</code> as a rough fit summary, not a complete verdict on model quality.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-10" data-index="9">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q7</span>
+    <span class="slide-num">Slide 10</span>
+  </div>
+  <div class="slide-question">What is adjusted R-squared and when is it preferred?</div>
+  <div class="ans-body"><div class="ans-overview">Adjusted R-squared modifies ordinary R-squared by penalizing models that add features without enough improvement to justify the extra complexity.</div><div class="ans-formula"><code>Adj R² = 1 - (1 - R²)(n - 1) / (n - p - 1)</code></div><p class="ans-p">Ordinary <code>R²</code> can rise simply because another column was appended to the design matrix, even when that column adds noise. Adjusted <code>R²</code> compensates by increasing the penalty as the number of predictors <code>p</code> grows relative to sample size <code>n</code>. A feature must reduce error enough to overcome this complexity cost before adjusted <code>R²</code> improves.</p><p class="ans-p">This makes adjusted <code>R²</code> especially helpful when comparing nested models or deciding whether a larger feature set is worthwhile. If a new variable increases training <code>R²</code> but decreases adjusted <code>R²</code>, that is evidence the feature may be overfitting rather than capturing real signal.</p><p class="ans-p">Adjusted <code>R²</code> is still computed on the same dataset used to fit the model, so it does not replace cross-validation for final model selection. Use it as a complexity-aware goodness-of-fit statistic, then confirm choices with held-out or cross-validated error.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Penalizes unnecessary predictors unlike raw <code>R²</code>.</li><li>Can decrease when weak features are added.</li><li>Useful for comparing models with different numbers of features.</li><li>Depends on sample size; small <code>n</code> makes penalties stronger.</li><li>Still in-sample; validate externally before deployment.</li><li>Not meaningful alone when the goal is pure prediction accuracy.</li></ul><div class="ans-example"><strong>Example:</strong> Adding 10 random noise columns may raise <code>R²</code> slightly but often lowers adjusted <code>R²</code>, signaling those columns hurt generalization.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Prefer adjusted <code>R²</code> over raw <code>R²</code> when model complexity differs across candidates.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-11" data-index="10">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q8</span>
+    <span class="slide-num">Slide 11</span>
+  </div>
+  <div class="slide-question">Explain the bias-variance tradeoff in the context of linear models.</div>
+  <div class="ans-body"><div class="ans-overview">The bias-variance tradeoff describes how model complexity affects training fit versus performance on new data in linear and regularized regression.</div><p class="ans-p">A very simple linear model with few informative features may underfit: it has high bias because it systematically misses important patterns, but low variance because its predictions do not change much across different training samples. Adding many features, polynomials, or interactions reduces bias by making the model more flexible, but increases variance because the fitted coefficients become sensitive to noise.</p><p class="ans-p">Overfitting appears when variance dominates: training error looks excellent while test error deteriorates. Underfitting appears when bias dominates: both training and test performance remain poor because the model is too rigid. The best model usually sits between these extremes, capturing real structure without memorizing random fluctuations.</p><p class="ans-p">Regularization methods such as Ridge and Lasso explicitly increase bias slightly by shrinking coefficients, often lowering variance enough to improve test performance. Cross-validation helps locate the complexity level where total prediction error is minimized.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><strong>High bias</strong>: underfitting from an overly simple model.</li><li><strong>High variance</strong>: overfitting from an overly flexible model.</li><li>Training error alone is a poor guide to generalization.</li><li>More features and higher polynomial degree usually raise variance.</li><li>Regularization trades a little bias for lower variance.</li><li>Cross-validation estimates the best complexity for unseen data.</li></ul><div class="ans-example"><strong>Example:</strong> A 50-feature OLS model may fit training data almost perfectly yet fail on next month's sales because it learned noise in historical campaigns.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Choose model complexity by minimizing validation error, not by maximizing training <code>R²</code>.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-12" data-index="11">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q9</span>
+    <span class="slide-num">Slide 12</span>
+  </div>
+  <div class="slide-question">What is L1 (Lasso) regularization and what effect does it have on coefficients?</div>
+  <div class="ans-body"><div class="ans-overview">Lasso regression adds an L1 penalty on coefficient magnitudes, encouraging sparse models where many feature weights shrink exactly to zero.</div><div class="ans-formula"><code>Loss = SSE + λ Σ|βⱼ|</code></div><p class="ans-p">Lasso modifies the standard least-squares objective by adding the sum of absolute coefficient values multiplied by a tuning parameter <code>λ</code>. Because the L1 penalty has sharp corners at zero, it can drive some coefficients to become exactly zero while keeping others non-zero. This makes Lasso attractive when you suspect only a subset of features truly matter.</p><p class="ans-p">Feature selection is especially useful in high-dimensional settings where the number of candidate predictors is large relative to sample size. A sparse model is easier to deploy, explain, and maintain. However, when predictors are strongly correlated, Lasso may arbitrarily pick one member of a correlated group and zero out the rest, which can be unstable across resampled datasets.</p><p class="ans-p">Lasso requires feature scaling so that penalties apply fairly across variables measured on different scales. The strength of shrinkage is controlled by <code>λ</code>, which should be chosen with cross-validation rather than guessed.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>L1 penalty promotes <strong>sparsity</strong> and automatic feature selection.</li><li>Some coefficients become exactly zero at sufficiently large <code>λ</code>.</li><li>Helpful when many features are irrelevant or <code>p</code> is large.</li><li>May pick one feature arbitrarily from a correlated set.</li><li>Always scale features before fitting Lasso.</li><li>Tune <code>λ</code> with cross-validation on a log-spaced grid.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Use Lasso when you want prediction plus a clear, small set of active predictors.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-13" data-index="12">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q10</span>
+    <span class="slide-num">Slide 13</span>
+  </div>
+  <div class="slide-question">What is L2 (Ridge) regularization and how does it differ from Lasso?</div>
+  <div class="ans-body"><div class="ans-overview">Ridge regression adds an L2 penalty that shrinks coefficients toward zero without usually eliminating them, improving stability when predictors overlap.</div><div class="ans-formula"><code>Loss = SSE + λ Σβⱼ² → β = (XᵀX + λI)⁻¹Xᵀy</code></div><p class="ans-p">Ridge penalizes the sum of squared coefficients, which smoothly pulls large weights closer to zero. Unlike Lasso, it rarely sets coefficients exactly to zero, so all features remain in the model with reduced magnitude. This behavior is valuable when many predictors contribute partial information rather than a small sparse subset.</p><p class="ans-p">Ridge is particularly effective against multicollinearity because it adds <code>λI</code> to <code>XᵀX</code>, improving numerical conditioning and distributing effect among correlated features instead of producing extreme opposite signs. The closed-form solution makes Ridge fast to train on moderate-sized tabular data.</p><p class="ans-p">Because the penalty depends on coefficient size, features must be scaled to comparable units. As with Lasso, <code>λ = 0</code> recovers OLS, while larger values produce simpler, more conservative models with higher bias and often better test error.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>L2 penalty shrinks coefficients but usually keeps all features.</li><li>Handles multicollinearity better than unregularized OLS.</li><li>Has a convenient closed-form solution.</li><li>Useful when most features have some predictive value.</li><li>Requires standardized or similarly scaled inputs.</li><li>Tune <code>λ</code> via cross-validation, not training error alone.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Choose Ridge when correlated features all matter and you prioritize stable weights over sparsity.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-14" data-index="13">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q11</span>
+    <span class="slide-num">Slide 14</span>
+  </div>
+  <div class="slide-question">What is Elastic Net and why combine L1 and L2 penalties?</div>
+  <div class="ans-body"><div class="ans-overview">Elastic Net combines L1 and L2 penalties, blending Lasso's sparsity with Ridge's ability to handle groups of correlated features.</div><div class="ans-formula"><code>Loss = SSE + λ [ α Σ|βⱼ| + (1 - α) Σβⱼ² ]</code></div><p class="ans-p">Elastic Net introduces two hyperparameters: <code>λ</code> controls overall regularization strength, and <code>α</code> controls the mix between Lasso and Ridge. When <code>α = 1</code>, the model reduces to Lasso; when <code>α = 0</code>, it becomes Ridge. Intermediate values allow both shrinkage and selective zeroing.</p><p class="ans-p">This hybrid is especially useful when the number of features exceeds the number of observations or when predictors form correlated groups. Pure Lasso may select one arbitrary feature from each group, while Elastic Net tends to keep related features together with more stable selection behavior across samples.</p><p class="ans-p">The extra hyperparameter increases tuning effort, so practitioners typically search over a grid of <code>α</code> and <code>λ</code> using cross-validation. Despite the added complexity, Elastic Net is often the most reliable regularized linear model in high-dimensional business datasets.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><code>α = 1</code> gives Lasso; <code>α = 0</code> gives Ridge.</li><li>Balances sparsity with correlated-feature grouping.</li><li>Recommended when <code>p > n</code> or many correlated groups exist.</li><li>Requires tuning both <code>α</code> and <code>λ</code>.</li><li>Feature scaling is mandatory for fair penalization.</li><li>Often outperforms Lasso alone in high-dimensional settings.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> When features are many and correlated, Elastic Net is often the safest regularized linear default.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-15" data-index="14">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q12</span>
+    <span class="slide-num">Slide 15</span>
+  </div>
+  <div class="slide-question">How does regularization strength (lambda/alpha) affect model complexity?</div>
+  <div class="ans-body"><div class="ans-overview">The regularization parameter lambda controls how strongly a model penalizes large coefficients, balancing fit to training data against model simplicity.</div><p class="ans-p">In Ridge, Lasso, and Elastic Net, <code>λ</code> multiplies the penalty term added to the loss function. When <code>λ = 0</code>, the model ignores the penalty and behaves like ordinary least squares, assuming the problem remains well posed. Small positive values apply gentle shrinkage, keeping predictions close to the unregularized solution while improving stability.</p><p class="ans-p">As <code>λ</code> increases, coefficients are pushed harder toward zero. That reduces variance because the model becomes less reactive to noise, but it also increases bias because real signals may be underweighted. At very large <code>λ</code>, the model approaches predicting near the mean with almost no feature influence. The best value usually lies between these extremes.</p><p class="ans-p">Libraries sometimes parameterize the inverse, such as sklearn's <code>C = 1/λ</code>, where smaller <code>C</code> means stronger regularization. Because the optimal penalty is rarely obvious, grid search or coordinate descent over log-spaced <code>λ</code> values with cross-validation is standard practice.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><code>λ = 0</code>: no regularization, equivalent to OLS when applicable.</li><li>Small <code>λ</code>: mild shrinkage, near-OLS behavior.</li><li>Large <code>λ</code>: heavy shrinkage, simpler but biased model.</li><li>Tune with cross-validation, not training RMSE alone.</li><li>Search log-spaced values such as <code>10⁻⁴</code> to <code>10²</code>.</li><li>In sklearn, remember <code>C = 1/λ</code> for some linear models.</li></ul><div class="ans-example"><strong>Example:</strong> If validation error is flat for small <code>λ</code> then rises sharply for large <code>λ</code>, the sweet spot is where error is minimized before over-shrinkage begins.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Treat <code>λ</code> as the main dial for controlling overfitting in regularized linear models.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-16" data-index="15">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q13</span>
+    <span class="slide-num">Slide 16</span>
+  </div>
+  <div class="slide-question">What is feature scaling and why is it important for regularized regression?</div>
+  <div class="ans-body"><div class="ans-overview">Feature scaling transforms predictors onto comparable ranges so that coefficient magnitudes and regularization penalties are applied fairly across variables.</div><p class="ans-p">Regularized linear models penalize coefficient size directly. If one feature is measured in dollars in the thousands while another is measured in years from 0 to 100, an unscaled model may shrink the dollar feature more aggressively simply because its raw values and associated coefficients are larger. Standardization, min-max scaling, or robust scaling puts features on more equal footing.</p><p class="ans-p">StandardScaler subtracts the mean and divides by standard deviation, producing roughly zero mean and unit variance. This is the most common choice before Ridge, Lasso, and Elastic Net. OLS predictions can be made without scaling because the fit is invariant to affine transformations if you adjust coefficients accordingly, but interpretation and comparison of raw coefficient sizes still depend on units.</p><p class="ans-p">Scaling parameters must be learned on the training set only, then applied unchanged to validation and test data. Fitting the scaler on the full dataset leaks information from held-out partitions and leads to optimistic performance estimates.</p><h4 class="ans-h4">Step-by-Step Explanation</h4><ol class="ans-ol"><li>Split data into train, validation, and test sets first.</li><li>Fit the scaler on training features only.</li><li>Transform training, validation, and test features with training statistics.</li><li>Train the regularized model on scaled training data.</li><li>Use the same scaler at inference time in production.</li></ol><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Critical for L1, L2, and Elastic Net penalties to be fair.</li><li><strong>StandardScaler</strong> is the most common preprocessing step.</li><li>Unscaled dollar vs. age features receive unequal penalty without scaling.</li><li>OLS fit quality does not require scaling, but interpretation does.</li><li>Fit scalers on training data only; transform val/test with same stats.</li><li>Tree models generally do not require feature scaling.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Always scale continuous features before regularized linear regression unless every predictor already shares comparable units.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-17" data-index="16">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q14</span>
+    <span class="slide-num">Slide 17</span>
+  </div>
+  <div class="slide-question">How would you detect and handle outliers in linear regression?</div>
+  <div class="ans-body"><div class="ans-overview">Outliers are extreme observations that can disproportionately influence linear regression because squared-error loss heavily weights large residuals.</div><p class="ans-p">Ordinary least squares minimizes the sum of squared residuals, so a single point far from the regression line can pull the fitted hyperplane toward itself. Outliers may arise from data entry errors, measurement problems, or genuine rare events. Before removing anything, investigate whether the point is invalid or simply reflects an important but uncommon case.</p><p class="ans-p">Diagnostic tools include residual plots, box plots, leverage from hat values, and Cook's distance, which combines leverage and residual size to flag influential points. High-leverage points with large residuals deserve the most scrutiny because they can change coefficients and predictions the most.</p><p class="ans-p">Responses include correcting errors, applying robust regression methods such as Huber loss or RANSAC, transforming skewed targets with log or square-root functions, or using regularization to reduce sensitivity. Document any removals and retain transparency for stakeholders and auditors.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Squared loss amplifies the effect of extreme observations.</li><li>Distinguish data errors from legitimate rare events.</li><li>Use residual plots, leverage, and Cook's distance for diagnosis.</li><li>Robust regression reduces outlier influence without blind deletion.</li><li>Target transforms like <code>log(y)</code> can dampen extreme effects.</li><li>Never drop outliers silently without domain justification.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Treat outliers as a modeling decision: investigate first, then choose correction, robust methods, or careful removal.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-18" data-index="17">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge general">General Q15</span>
+    <span class="slide-num">Slide 18</span>
+  </div>
+  <div class="slide-question">What metrics would you use to evaluate a regression model?</div>
+  <div class="ans-body"><div class="ans-overview">Regression models should be evaluated with multiple metrics on held-out data to capture both typical error size and overall explanatory power.</div><p class="ans-p">No single number tells the full story of model quality. Root Mean Squared Error <code>(RMSE)</code> reports error in the same units as the target and penalizes large mistakes heavily, making it sensitive to outliers. Mean Absolute Error <code>(MAE)</code> averages absolute deviations and is easier to interpret when occasional large errors should not dominate the assessment.</p><p class="ans-p"><code>R²</code> and adjusted <code>R²</code> summarize variance explained, which is useful for communication but insufficient alone for business decisions. Mean Absolute Percentage Error <code>(MAPE)</code> expresses error relative to the target scale, though it can be unstable when targets are near zero.</p><p class="ans-p">Model selection should rely on cross-validated metrics to reduce overfitting to a particular validation split. After choosing hyperparameters, report final performance on a untouched test set. Track the same metrics in production to detect drift.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><strong>RMSE</strong>: same units as target; sensitive to large errors.</li><li><strong>MAE</strong>: robust, easy-to-explain average absolute error.</li><li><strong>R² / Adj R²</strong>: variance explained; useful but incomplete.</li><li><strong>MAPE</strong>: percentage error for business reporting.</li><li>Use cross-validation for tuning; reserve a final test set.</li><li>Monitor production metrics to catch performance degradation.</li></ul><div class="ans-example"><strong>Example:</strong> A sales model with RMSE $12,000 and MAE $7,500 tells stakeholders that typical errors are moderate, but occasional large misses still occur.</div><div class="ans-takeaway"><strong>Key Takeaway:</strong> Report at least one absolute error metric and one relative fit metric when presenting regression results.</div></div>
+</section>
+<section class="slide section-slide scenario" id="slide-19" data-index="18">
+  <div class="section-brand">Edukron</div>
+  <h2>Section B</h2>
+  <p>Scenario-Based Questions (15)</p>
+  <p style="margin-top:8px;font-size:0.95rem;opacity:0.8;">Linear Regression</p>
+</section>
+<section class="slide qa-slide" id="slide-20" data-index="19">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q1</span>
+    <span class="slide-num">Slide 20</span>
+  </div>
+  <div class="slide-question">FinEdge wants to predict monthly sales using ad spend, store footfall, and seasonality. Which linear model would you start with and why?</div>
+  <div class="ans-body"><div class="ans-overview">For FinEdge's sales forecasting with ad spend, footfall, and seasonality, start with OLS or Ridge regression as a transparent, strong baseline.</div><p class="ans-p">In banking, sales often move with marketing investment, store traffic, and recurring calendar patterns. A linear model can capture these relationships directly when features are engineered thoughtfully. Encode seasonality with month dummies or sine and cosine terms so the model can rise and fall across the year without forcing a single straight trend.</p><p class="ans-p">Before choosing Ridge over OLS, inspect correlations among marketing channels and traffic drivers. If several spend variables track each other closely, Ridge stabilizes coefficients while preserving all signals. Check residual plots for widening spread at higher predicted sales; a log transform of the target often improves variance stability and keeps predictions positive.</p><p class="ans-p">Scale numeric inputs before any regularized fit, validate with time-aware cross-validation rather than random shuffles when data are temporal, and document which features drive weekly or monthly forecasts for stakeholders at FinEdge.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Use month dummies or cyclic features for seasonality.</li><li>Prefer Ridge when ad and traffic features correlate.</li><li>Scale numeric predictors before regularization.</li><li>Inspect residuals; consider <code>log(sales)</code> if variance grows.</li><li>Validate with time-based splits for forecasting problems.</li><li>Keep OLS or Ridge as an interpretable baseline before complex models.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> A well-engineered linear baseline gives FinEdge fast forecasts plus clear drivers for planning conversations.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-21" data-index="20">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q2</span>
+    <span class="slide-num">Slide 21</span>
+  </div>
+  <div class="slide-question">A dataset has 50 features but only 120 samples. Would you use Ridge, Lasso, or Elastic Net? Justify.</div>
+  <div class="ans-body"><div class="ans-overview">With 50 features and 120 samples at FinEdge, ordinary least squares becomes unstable because the feature count approaches the sample size.</div><p class="ans-p">When <code>p</code> is large relative to <code>n</code>, the matrix <code>XᵀX</code> may be nearly singular and coefficient estimates vary wildly under small data changes. Training <code>R²</code> can look excellent even when the model memorizes noise. This is a classic high-dimensional setting where unregularized OLS is a poor default.</p><p class="ans-p">Lasso is attractive if you expect only a sparse subset of marketing, product, or operational variables to matter. Ridge is preferable when many features contribute small but real effects. Elastic Net is often the safest choice when features correlate in groups, which is common in banking analytics pipelines.</p><p class="ans-p">Never select models using training error alone. Use cross-validation over <code>λ</code> and, for Elastic Net, <code>α</code>, then compare validation RMSE and coefficient stability across folds before deployment at FinEdge.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>OLS is unstable when <code>p</code> approaches <code>n</code>.</li><li>Lasso helps when sparsity is expected.</li><li>Ridge helps when many weak features matter.</li><li>Elastic Net is strong when features correlate.</li><li>Tune hyperparameters with cross-validation only.</li><li>Report validation metrics, not training <code>R²</code> alone.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> In thin data with many features, regularization is not optional—it is core to reliable estimation.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-22" data-index="21">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q3</span>
+    <span class="slide-num">Slide 22</span>
+  </div>
+  <div class="slide-question">In banking, two predictors have correlation 0.92. How does this impact OLS and which regularization helps?</div>
+  <div class="ans-body"><div class="ans-overview">In banking, correlation near 0.92 between predictors is a clear sign of multicollinearity that can undermine OLS coefficient interpretation.</div><p class="ans-p">When two operational metrics move together almost in lockstep, a linear model cannot cleanly assign outcome credit to each one. OLS coefficients may change sign, swing in magnitude across retrained samples, and show inflated standard errors even while overall predictions remain acceptable.</p><p class="ans-p">Ridge is usually the first remedy because it shrinks correlated weights jointly instead of forcing an unstable split. Alternatively, remove one redundant variable if it adds no unique business meaning, or create a combined index such as total marketing intensity. PCA is another option when interpretability of raw features is less important than predictive stability.</p><p class="ans-p">Document Variance Inflation Factors in the analysis for FinEdge so reviewers understand why certain coefficients were not used for causal storytelling.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>High correlation makes individual coefficients unreliable.</li><li>Overall fit can look fine while signs become counterintuitive.</li><li>Ridge distributes effect across correlated predictors.</li><li>Remove redundant features when one is clearly unnecessary.</li><li>Report VIF values in model documentation.</li><li>Do not over-interpret unstable coefficients in executive summaries.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> For FinEdge, stabilize correlated banking drivers before using coefficients to explain performance.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-23" data-index="22">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q4</span>
+    <span class="slide-num">Slide 23</span>
+  </div>
+  <div class="slide-question">Residual plots show a funnel shape (heteroscedasticity). What steps would you take before trusting coefficients?</div>
+  <div class="ans-body"><div class="ans-overview">Funnel-shaped residuals in FinEdge's regression indicate heteroscedasticity: error variance grows as predicted values increase.</div><p class="ans-p">Homoscedasticity assumes spread of residuals stays roughly constant across the range of predictions. A funnel pattern often appears with monetary targets such as revenue or sales, where larger values naturally fluctuate more in absolute terms. Standard OLS coefficients may still be unbiased in some cases, but default standard errors and p-values become unreliable.</p><p class="ans-p">A log transform of the target is often the first fix because it compresses scale and stabilizes variance. Weighted least squares and heteroscedasticity-consistent standard errors are alternatives when inference matters. For pure prediction, compare cross-validated RMSE on original and transformed targets.</p><p class="ans-p">Do not present hypothesis tests from vanilla OLS until heteroscedasticity is addressed or robust errors are used. Residual plots should be shown in the banking model review for transparency.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Funnel residuals mean non-constant error variance.</li><li>Try <code>log(y)</code> or <code>sqrt(y)</code> to stabilize spread.</li><li>Use robust or HC standard errors for inference.</li><li>Weighted least squares is another valid option.</li><li>Validate with CV-RMSE after transformation.</li><li>Standard p-values are misleading until this is fixed.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Fix heteroscedasticity before trusting statistical tests on FinEdge's regression output.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-24" data-index="23">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q5</span>
+    <span class="slide-num">Slide 24</span>
+  </div>
+  <div class="slide-question">After fitting Lasso, 30 of 50 coefficients are exactly zero. Interpret this outcome for feature selection.</div>
+  <div class="ans-body"><div class="ans-overview">When 30 of 50 Lasso coefficients are exactly zero for FinEdge, the model has performed automatic feature selection at the chosen penalty level.</div><p class="ans-p">Lasso sets coefficients to zero when their contribution does not justify the L1 penalty at the selected <code>λ</code>. In this case, 20 features remain active while 30 were dropped from the predictive equation. That sparsity can simplify deployment and make the model easier to explain to business partners.</p><p class="ans-p">Review the surviving features with domain experts in banking. Important variables known from operations should appear unless they overlap heavily with stronger predictors. If a critical driver was zeroed out, try a smaller <code>λ</code>, Elastic Net with lower <code>α</code>, or include the feature by design while regularizing the rest.</p><p class="ans-p">Record the selected feature list for model governance at FinEdge so future retraining can detect when the active set shifts materially.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Zero coefficients mean Lasso excluded those features at this <code>λ</code>.</li><li>20 active features define the current sparse solution.</li><li>Validate selected variables with domain experts.</li><li>Dropped drivers may indicate correlation, not irrelevance.</li><li>Try lower <code>λ</code> or Elastic Net if key features disappear.</li><li>Document the final feature set for auditability.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Lasso sparsity is a feature, but always sanity-check selected variables against banking knowledge.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-25" data-index="24">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q6</span>
+    <span class="slide-num">Slide 25</span>
+  </div>
+  <div class="slide-question">Cross-validation shows Ridge performs better on validation but Lasso on training. What might explain this?</div>
+  <div class="ans-body"><div class="ans-overview">If Ridge beats Lasso on validation data at FinEdge while Lasso wins on training data, Lasso is likely overfitting or its penalty was set too low.</div><p class="ans-p">Training performance favors flexible models that fit noise. Lasso with a small <code>λ</code> can keep many features and chase idiosyncrasies in the training sample, producing excellent in-sample RMSE but weaker generalization. Ridge shrinks all coefficients uniformly, which often reduces variance when many correlated predictors remain in the model.</p><p class="ans-p">Retune <code>λ</code> using the same cross-validation folds for both models so comparison is fair. Examine whether Lasso selected unstable feature subsets across folds. If selection jumps frequently, that is another sign of variance rather than true sparsity.</p><p class="ans-p">For FinEdge, prefer the model with better validation RMSE and more stable behavior across folds, even if training error looks slightly worse.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Better training but worse validation suggests Lasso overfitting.</li><li>Low <code>λ</code> lets Lasso behave almost like unregularized regression.</li><li>Ridge often generalizes better with correlated features.</li><li>Retune <code>λ</code> with cross-validation, not training error.</li><li>Compare models on identical CV folds.</li><li>Check feature-selection stability across folds.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Choose the model that wins on validation stability, not the one that merely wins on training data.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-26" data-index="25">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q7</span>
+    <span class="slide-num">Slide 26</span>
+  </div>
+  <div class="slide-question">A stakeholder asks why predicted house prices can be negative. How do you fix this while staying in linear framework?</div>
+  <div class="ans-body"><div class="ans-overview">Linear regression can predict negative values for bounded targets such as prices or counts in banking, which is unrealistic even when fit looks good.</div><p class="ans-p">A straight-line model extrapolates without respecting natural bounds. For house prices, demand units, or inventory counts, negative predictions signal that the linear specification is misspecified in the tails or that extreme feature combinations lie outside the training region.</p><p class="ans-p">Modeling <code>log(price)</code> is usually the best first response. Predictions are transformed back with the exponential function, guaranteeing positive outputs on the original scale. Log transforms also often reduce skew and heteroscedasticity, improving both statistical behavior and business realism.</p><p class="ans-p">Post-hoc clipping at zero is a weaker workaround because it hides model failure rather than fixing it. Generalized linear models are another option when inference on the original scale must follow a specific distribution.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Unbounded linear outputs can go negative for positive-only targets.</li><li>Log-target modeling is the standard practical fix.</li><li>Exponentiate predictions to return to original units.</li><li>Check whether negatives appear only under extrapolation.</li><li>Clipping at zero is less principled than transformation.</li><li>Inspect tail residuals after back-transformation.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> For bounded banking outcomes at FinEdge, log-transform the target before trusting deployed predictions.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-27" data-index="26">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q8</span>
+    <span class="slide-num">Slide 27</span>
+  </div>
+  <div class="slide-question">You must explain to the team why Elastic Net alpha=0.5 was chosen. Describe the tuning process.</div>
+  <div class="ans-body"><div class="ans-overview">To explain Elastic Net with <code>α = 0.5</code> to the team, describe how cross-validation selects both the penalty mix and its strength.</div><p class="ans-p">Elastic Net blends Lasso and Ridge. The parameter <code>α = 0.5</code> means equal weight on L1 sparsity and L2 stability, so the model can drop weak features while keeping correlated groups from collapsing arbitrarily. This is easier to communicate than showing raw equations alone.</p><p class="ans-p">Tell that the team searches a grid of <code>α</code> values such as 0.1, 0.3, 0.5, 0.7, and 0.9 together with many <code>λ</code> choices on a log scale. Each combination is scored with cross-validation RMSE on training folds only. The winning pair balances accuracy and simplicity.</p><p class="ans-p">Showing the CV error curve builds trust: stakeholders see that <code>α = 0.5</code> was chosen by evidence, not guesswork. Mention the one-standard-error rule if a slightly simpler nearby model performs nearly as well.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li><code>α = 0.5</code> balances Lasso selection and Ridge grouping.</li><li>Grid search over <code>α</code> and <code>λ</code> is standard.</li><li>Select hyperparameters by lowest CV-RMSE.</li><li>Use the one-SE rule for a simpler near-optimal model.</li><li>Show CV curves to make tuning transparent to the team.</li><li>Emphasize validation-based choice, not manual tuning by eye.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Explain Elastic Net to the team as a data-driven compromise between sparse and stable linear models.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-28" data-index="27">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q9</span>
+    <span class="slide-num">Slide 28</span>
+  </div>
+  <div class="slide-question">Training R² is 0.98 but test R² is 0.61. Diagnose overfitting and propose regularization changes.</div>
+  <div class="ans-body"><div class="ans-overview">Training <code>R² = 0.98</code> with test <code>R² = 0.61</code> at FinEdge is classic overfitting: the model learned training noise that does not repeat.</div><p class="ans-p">Such a gap means the model is too flexible for the available data or includes features that leak target information during training. Polynomial expansions, too many raw columns, or insufficient regularization are common causes in banking tabular projects.</p><p class="ans-p">Increase <code>λ</code>, reduce feature count, remove interaction terms that lack domain support, and verify that train and test splits respect time or customer boundaries so future rows do not appear in training. Cross-validation should guide hyperparameter selection rather than maximizing training <code>R²</code>.</p><p class="ans-p">After fixes, expect training fit to drop while test performance rises or stabilizes. That healthier tradeoff is what FinEdge needs for reliable deployment.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Large train-test <code>R²</code> gap indicates overfitting.</li><li>Raise regularization strength or simplify features.</li><li>Audit for target leakage across splits.</li><li>Use CV for tuning instead of training metrics.</li><li>Reduce polynomial degree if expansion was used.</li><li>A lower training score with better test score is success.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Close the generalization gap before promoting any regression model at FinEdge to production.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-29" data-index="28">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q10</span>
+    <span class="slide-num">Slide 29</span>
+  </div>
+  <div class="slide-question">A categorical variable &#x27;region&#x27; has 8 levels. How do you encode it for linear regression without leakage?</div>
+  <div class="ans-body"><div class="ans-overview">An eight-level region variable for FinEdge should be encoded with one-hot dummies, dropping one reference category to avoid the dummy variable trap.</div><p class="ans-p">Label-encoding unordered regions as integers 0 through 7 would falsely imply order and distance between categories. One-hot encoding creates a binary column per region except the reference level, whose effect is captured in the intercept. Each remaining coefficient shows how that region differs from the baseline.</p><p class="ans-p">Fit the encoder on training data only, then apply the same category mapping to validation, test, and production records. Rare regions with very few samples may need grouping into an Other bucket to prevent unstable estimates.</p><p class="ans-p">Target encoding can help high-cardinality geography, but it must be nested inside cross-validation to avoid leakage. For eight levels and moderate data, one-hot encoding with regularization is usually clear and safe for banking reporting.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Use one-hot encoding for nominal region categories.</li><li>Drop one reference level to avoid multicollinearity.</li><li>Fit encoding on training data only.</li><li>Merge rare regions if counts are too small.</li><li>Avoid plain integer encoding for unordered categories.</li><li>Target encoding requires CV to prevent leakage.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Proper region encoding keeps FinEdge's regression coefficients geographically interpretable.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-30" data-index="29">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q11</span>
+    <span class="slide-num">Slide 30</span>
+  </div>
+  <div class="slide-question">Polynomial features improve train error but worsen test RMSE. What regularization strategy applies?</div>
+  <div class="ans-body"><div class="ans-overview">Polynomial feature expansion at FinEdge increases flexibility but often causes overfitting unless paired with regularization and careful validation.</div><p class="ans-p">Squaring and interacting raw features lets a linear model capture curvature and moderate non-linearity. However, polynomial growth in feature count raises variance sharply, especially when sample size is limited relative to the expanded space.</p><p class="ans-p">Ridge or Elastic Net on polynomial features is usually safer than OLS on the expanded matrix. Tune both polynomial degree and <code>λ</code> with cross-validation, adding interaction terms selectively when banking domain knowledge supports them rather than generating all pairwise products blindly.</p><p class="ans-p">Compare CV-RMSE of the linear baseline, degree-2 model, and regularized higher-degree models. Keep the simplest specification that achieves most of the validation gain.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Polynomials add flexibility but explode feature count quickly.</li><li>Pair expansion with Ridge or Elastic Net.</li><li>Tune degree and <code>λ</code> jointly with CV.</li><li>Add interactions selectively using domain knowledge.</li><li>Compare against the unexpanded linear baseline.</li><li>Watch for worse test performance despite better training fit.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Use polynomials at FinEdge only when validation proves they beat a simpler linear model.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-31" data-index="30">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q12</span>
+    <span class="slide-num">Slide 31</span>
+  </div>
+  <div class="slide-question">Business requires interpretable coefficients for compliance in banking. Lasso or Ridge — which and why?</div>
+  <div class="ans-body"><div class="ans-overview">When banking compliance requires interpretable coefficients, Lasso is often preferred over Ridge for FinEdge's documentation and audit reviews.</div><p class="ans-p">Regulators and internal auditors frequently ask which inputs drive model outputs and by roughly how much. Lasso produces sparse models where many coefficients are exactly zero, making the active feature list short and explainable in plain language.</p><p class="ans-p">Ridge keeps all features with shrunk weights, which can be harder to defend line by line even though predictions may be strong. If every documented factor must appear, consider Elastic Net with moderate <code>α</code> or a two-stage approach that forces inclusion of mandated variables.</p><p class="ans-p">Scale features before comparing coefficient magnitudes so no variable receives an unfair penalty because of unit size. Publish signs, sizes, and business meaning for each retained predictor in the model card for FinEdge.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Lasso sparsity simplifies regulatory explanation.</li><li>Auditors can review a short list of active drivers.</li><li>Ridge retains all features, which complicates line-by-line defense.</li><li>Scale inputs so coefficient sizes are comparable.</li><li>Document signs and business meaning for each retained feature.</li><li>Elastic Net is a compromise when some grouping is needed.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> For banking compliance at FinEdge, favor sparse, well-documented linear models over opaque complexity.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-32" data-index="31">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q13</span>
+    <span class="slide-num">Slide 32</span>
+  </div>
+  <div class="slide-question">Missing values exist in 15% of predictors. Outline preprocessing before fitting Elastic Net.</div>
+  <div class="ans-body"><div class="ans-overview">Fifteen percent missing values in FinEdge's dataset require principled imputation before Elastic Net training, with all statistics fit on training data only.</div><p class="ans-p">Begin by studying the missingness pattern: missing completely at random, related to other observed fields, or related to the target itself. The pattern determines whether simple imputation is adequate or whether indicator flags and richer methods are needed.</p><p class="ans-p">Median imputation for numeric features and mode imputation for categoricals provide a fast baseline. Iterative imputation or model-based imputation can improve quality when variables are correlated. Add missingness indicator columns if absence itself carries signal, which occurs in banking when non-reporting reflects behavior.</p><p class="ans-p">Fit every imputer on the training split, then transform validation and test rows with those same learned values. Never compute global medians using the full dataset before splitting, or performance estimates will be optimistically biased.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Analyze whether missingness is MCAR, MAR, or MNAR.</li><li>Use median or mode imputation as a baseline.</li><li>Consider iterative imputation for correlated features.</li><li>Add indicator flags when absence is informative.</li><li>Fit imputation statistics on training data only.</li><li>Apply identical transforms to validation and test sets.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Treat missing-data handling at FinEdge as part of the modeling pipeline, not a one-off cleanup step.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-33" data-index="32">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q14</span>
+    <span class="slide-num">Slide 33</span>
+  </div>
+  <div class="slide-question">Two models: OLS RMSE=12.4, Lasso RMSE=11.8 but removes key domain feature. How do you decide?</div>
+  <div class="ans-body"><div class="ans-overview">If Lasso improves RMSE but drops a key banking domain feature at FinEdge, use domain-informed model selection rather than blindly accepting sparsity.</div><p class="ans-p">Purely statistical metrics may favor a model that excludes a variable overlapping with stronger predictors, even when that variable is essential for policy or operational explanation. The business cost of omitting it may exceed the small RMSE gain from the sparser solution.</p><p class="ans-p">Compare the sparse Lasso model with Elastic Net at lower <code>α</code>, which retains correlated groups more often. Another option is to force-include mandated features and regularize the remainder, or present both models to stakeholders with a clear trade-off table.</p><p class="ans-p">Document why the domain feature was dropped—often multicollinearity—and what performance and interpretability look like when it is retained. That transparency helps and compliance reviewers choose consciously.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Lower RMSE alone does not override domain requirements.</li><li>Dropped features may correlate with stronger predictors.</li><li>Try Elastic Net with lower <code>α</code> to retain groups.</li><li>Force-include critical variables when policy requires it.</li><li>Present prediction vs interpretability trade-offs to stakeholders.</li><li>Explain drops with multicollinearity diagnostics, not silence.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> At FinEdge, align Lasso feature selection with banking expertise, not validation RMSE alone.</div></div>
+</section>
+<section class="slide qa-slide" id="slide-34" data-index="33">
+  
+<div class="brand-bar">
+  <span class="edukron-text">Edukron</span>
+  <span class="sep">|</span>
+  <span class="algo-text">Linear Regression</span>
+</div>
+  <div class="slide-header">
+    <span class="badge scenario">Scenario Q15</span>
+    <span class="slide-num">Slide 34</span>
+  </div>
+  <div class="slide-question">Deploying a sales forecasting model at FinEdge: how often retrain and which drift metrics monitor?</div>
+  <div class="ans-body"><div class="ans-overview">For FinEdge's deployed sales forecasting model, establish retraining cadence and monitoring so performance drift is detected before forecasts degrade visibly.</div><p class="ans-p">Markets, promotions, and customer behavior change over time, so a model trained on last year's data may slowly lose accuracy. Retrain monthly or quarterly depending on how fast banking conditions shift and how costly forecast errors are to inventory and staffing decisions.</p><p class="ans-p">Track prediction drift with Population Stability Index, monitor input feature distributions for shift, and compute rolling RMSE or MAE on recent holdout weeks. Alert when error crosses agreed thresholds or when top coefficient magnitudes change sharply after retraining.</p><p class="ans-p">Maintain a champion and challenger framework: the production model stays live while candidate models train on newer data and must beat the champion on recent validation before promotion. Log every retrain date, data window, and metric summary for auditability at FinEdge.</p><h4 class="ans-h4">Important Points</h4><ul class="ans-ul"><li>Retrain on a schedule matched to business drift speed.</li><li>Monitor PSI and feature distribution shift.</li><li>Track rolling RMSE on recent holdout periods.</li><li>Alert when error or coefficient stability breaches thresholds.</li><li>Use champion and challenger comparisons before promotion.</li><li>Log retrain metadata for governance and audits.</li></ul><div class="ans-takeaway"><strong>Key Takeaway:</strong> Production regression at FinEdge is a lifecycle: retrain, monitor, and promote deliberately—not fit once and forget.</div></div>
+</section>
+</div>
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn">&#8592; Previous</button>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+  <span class="slide-counter" id="slideCounter">1 / 1</span>
+  <button class="nav-btn" id="nextBtn">Next &#8594;</button>
+  <span class="nav-brand">EDUKRON</span>
+  <span class="nav-hint">← → keys</span>
+</nav>
+<script>
+(function() {
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const counter = document.getElementById('slideCounter');
+  const progress = document.getElementById('progressBar');
+
+  function show(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    slides[current].scrollTop = 0;
+    counter.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+    history.replaceState(null, '', '#slide-' + (current + 1));
+  }
+
+  prevBtn.addEventListener('click', () => show(current - 1));
+  nextBtn.addEventListener('click', () => show(current + 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(total - 1);
+  });
+  const hash = location.hash.match(/slide-(\d+)/);
+  show(hash ? Math.min(parseInt(hash[1], 10) - 1, total - 1) : 0);
+})();
+</script>
+</body>
+</html>
